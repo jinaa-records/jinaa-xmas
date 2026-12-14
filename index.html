@@ -166,6 +166,8 @@ import {GLTFLoader} from 'three/addons/loaders/GLTFLoader.js'
 import {RoomEnvironment} from 'three/addons/environments/RoomEnvironment.js';
 import * as SkelU from 'three/addons/utils/SkeletonUtils.js';
 import {MeshoptDecoder} from 'three/addons/libs/meshopt_decoder.module.js';
+/* models: binary .glb from m/, falling back to the base64 .glb.txt copy where .glb can't be served */
+function LOADB(n){return fetch('m/'+n+'.glb').then(r=>{if(!r.ok||/text\/html/.test(r.headers.get('content-type')||''))throw 0;return r.arrayBuffer()}).catch(()=>fetch(n+'.glb.txt').then(r=>{if(!r.ok)throw 0;return r.text()}).then(t=>{const b=atob(t.trim()),u=new Uint8Array(b.length);for(let i=0;i<b.length;i++)u[i]=b.charCodeAt(i);return u.buffer}))}
 const GLT=()=>{const L=new GLTFLoader();L.setMeshoptDecoder(MeshoptDecoder);return L};
 
 const $=id=>document.getElementById(id);
@@ -254,7 +256,7 @@ const M=(c,o={})=>new THREE.MeshStandardMaterial({color:c,roughness:.85,...o});
 /* Blender santa hat (velvet body, fur brim, pompom): loaded once, cloned into every hat group */
 let HATSRC=null;const HATWAIT=[];
 function hatFill(g){g.clear();const h=HATSRC.clone(true);h.position.y=-.018;h.scale.setScalar(1.04);g.add(h);return g}
-fetch('m/santahat.glb').then(r=>{if(!r.ok)throw 0;return r.arrayBuffer()}).then(buf=>{const bin=new Uint8Array(buf);GLT().parse(bin.buffer,'',gl=>{
+LOADB('santahat').then(buf=>{const bin=new Uint8Array(buf);GLT().parse(bin.buffer,'',gl=>{
  const sc=gl.scene;sc.traverse(o=>{if(!o.isMesh)return;const om=o.material,vel=/velvet/.test(om.name);
   const nm=new THREE.MeshPhysicalMaterial({map:om.map,normalMap:om.normalMap,normalScale:new THREE.Vector2(vel?.7:1.3,vel?.7:1.3),roughness:vel?.7:.95,metalness:0,side:THREE.DoubleSide,
    sheen:vel?.6:.35,sheenRoughness:vel?.45:.8,sheenColor:new THREE.Color(vel?0xff6a6a:0xffffff),envMapIntensity:.6});o.material=nm});
@@ -384,7 +386,7 @@ const smScarf=add(new THREE.TorusGeometry(.42,.08,8,18),redM,0,2.45,0,SNOWMAN);s
 SNOWMAN.rotation.y=-.6;
 /* detailed Blender snowman + little snowman friend */
 let SMGLB=null;const SMSC=[];function setScarf(v){smScarf.visible=v&&!SMGLB;SMSC.forEach(o=>o.visible=v)}
-fetch('m/snowman.glb').then(r=>{if(!r.ok)throw 0;return r.arrayBuffer()}).then(buf=>{const bin=new Uint8Array(buf);const L=new GLTFLoader();L.setMeshoptDecoder(MeshoptDecoder);L.parse(bin.buffer,'',gl=>{
+LOADB('snowman').then(buf=>{const bin=new Uint8Array(buf);const L=new GLTFLoader();L.setMeshoptDecoder(MeshoptDecoder);L.parse(bin.buffer,'',gl=>{
  const sc=gl.scene;SNOWMAN.children.forEach(o=>o.visible=false);
  sc.traverse(o=>{if(o.isMesh){const m=o.material;if(/snow/.test(m.name)){m.roughness=.8;m.normalScale&&m.normalScale.set(1.1,1.1);m.onBeforeCompile=sh=>{sh.fragmentShader=sh.fragmentShader.replace('#include <emissivemap_fragment>','#include <emissivemap_fragment>\n totalEmissiveRadiance+=diffuseColor.rgb*vec3(.26,.27,.3);')}}
   if(/^snowman_scarf/.test(o.name)){SMSC.push(o)}}});
@@ -427,7 +429,7 @@ const COTS=[];function cottage(x,z,ry){const g=new THREE.Group();g.position.set(
  g.updateMatrixWorld(true);const v=new THREE.Vector3();for(let i=0;i<=12;i++){v.set(-2.5+i*5/12,3,2.6).applyMatrix4(g.matrixWorld);LT.add(v.x,v.y,v.z,WARM,.4)}}
 [[-9,-216,.4],[9,-217,-.4],[-15,-226,.6],[14,-228,-.5],[-8,-238,.2],[7,-240,-.2],[-20,-237,.7],[21,-236,-.6],[2,-262,0],[-16,-263,.3]].forEach(c=>cottage(...c));
 /* colourful Blender cottages replace the plain brown boxes */
-fetch('m/cottages.glb').then(r=>{if(!r.ok)throw 0;return r.arrayBuffer()}).then(buf=>{const bin=new Uint8Array(buf);const L=new GLTFLoader();L.setMeshoptDecoder(MeshoptDecoder);L.parse(bin.buffer,'',gl=>{
+LOADB('cottages').then(buf=>{const bin=new Uint8Array(buf);const L=new GLTFLoader();L.setMeshoptDecoder(MeshoptDecoder);L.parse(bin.buffer,'',gl=>{
  const lift=(m,k)=>{m.onBeforeCompile=sh=>{sh.fragmentShader=sh.fragmentShader.replace('#include <emissivemap_fragment>','#include <emissivemap_fragment>\n totalEmissiveRadiance+=diffuseColor.rgb*'+k.toFixed(2)+';')}};
  const MAT={m:new THREE.MeshStandardMaterial({vertexColors:true,roughness:.75}),g:new THREE.MeshStandardMaterial({vertexColors:true,roughness:.3,metalness:.35}),e:new THREE.MeshBasicMaterial({vertexColors:true,toneMapped:false})};
  lift(MAT.m,.22);lift(MAT.g,.15);MAT.e.color.setScalar(1.8);
@@ -504,7 +506,7 @@ for(let i=0;i<10;i++){const p=person({coat:COATS[i%8],leg:0x3b3550,shoe:0x2c2633
   g=>{for(let k=0;k<3;k++){put(g,snowman(),-1.3+k*.5,.4);put(g,teddy(),.3+k*.5,.4)}},
   g=>{for(let k=0;k<12;k++){const c=cane();c.rotation.z=(k%2?.15:-.15);put(g,c,-1.4+k*.25,.35+(k%3)*.08)}}];
  STALLS.forEach((g,i)=>{const bi=i%2===0?i/2:5+(i-1)/2;const n0=g.children.length;DISP[bi](g);g.userData.booth=bi;g.userData.disp=g.children.slice(n0)});
- fetch('m/booths.glb').then(r=>{if(!r.ok)throw 0;return r.arrayBuffer()}).then(buf=>{const bin=new Uint8Array(buf);const L=new GLTFLoader();L.setMeshoptDecoder(MeshoptDecoder);L.parse(bin.buffer,'',gl=>{
+ LOADB('booths').then(buf=>{const bin=new Uint8Array(buf);const L=new GLTFLoader();L.setMeshoptDecoder(MeshoptDecoder);L.parse(bin.buffer,'',gl=>{
   const MAT={m:new THREE.MeshStandardMaterial({vertexColors:true,roughness:.62}),g:new THREE.MeshStandardMaterial({vertexColors:true,roughness:.28,metalness:.4,envMapIntensity:1}),
    x:new THREE.MeshPhysicalMaterial({color:0xeaf6ff,transparent:true,opacity:.22,roughness:.04,metalness:0,depthWrite:false,envMapIntensity:1.2}),e:new THREE.MeshBasicMaterial({vertexColors:true,toneMapped:false})};
   const lift=(m,k)=>{m.onBeforeCompile=sh=>{sh.fragmentShader=sh.fragmentShader.replace('#include <emissivemap_fragment>','#include <emissivemap_fragment>\n totalEmissiveRadiance+=diffuseColor.rgb*'+k.toFixed(2)+';')}};lift(MAT.m,.42);lift(MAT.g,.3);
@@ -878,8 +880,8 @@ function musicMenu(){if(paused)return;const zs=ENV.map((e,i)=>[ZONE_SONG[i],e.n]
  show(null,`<h2>Jinaa 노래</h2><a class="ytlink" href="https://youtube.com/@jinaa-w8p" target="_blank" rel="noopener"><svg viewBox="0 0 28 20" aria-hidden="true"><rect width="28" height="20" rx="5" fill="#ff0033"/><path d="M11 5.5v9l8-4.5z" fill="#fff"/></svg><span>Jinaa 유튜브에서 더 듣기</span></a><p>${BGM.mode==='auto'?'거리를 옮길 때마다 그 거리 노래로 바뀌어요.':'고른 노래를 계속 들어요.'}</p><div class="songs"><button class="opt song${BGM.on&&BGM.mode==='auto'?' on':''}" data-a="song" data-v="auto"><span>거리마다 자동으로</span><small>추천</small></button>${SONGS.map((s,i)=>{const z=zs.filter(x=>x[0]===i).map(x=>x[1]);return`<button class="opt song${BGM.on&&BGM.mode==='fixed'&&BGM.fixed===i?' on':''}" data-a="song" data-v="${i}"><span>${esc(s.t)}</span><small>${z.length?z.join(', '):'자유 선곡'}</small></button>`}).join('')}<button class="opt song" data-a="song" data-v="off"><span>노래 끄기</span></button></div>${back('닫기')}`)}
 ACT.song=v=>{if(v==='off'){setMusic(false);toast('노래를 껐어요')}else if(v==='auto'){BGM.mode='auto';BGM.on=true;bgmZone();toast('거리마다 노래가 바뀌어요')}else{BGM.mode='fixed';BGM.fixed=+v;BGM.on=true;bgmPlay(+v);toast('♪ '+SONGS[+v].t)}closeM()};
 let faceMode='hf';
-const MODEL_FILE={hf:'m/jina_hf.glb','3d':'m/jina.glb'},MODEL_LABEL={hf:'지나: 실사','3d':'지나: 3D'};
-function loadJina(){const mode=faceMode;fetch(MODEL_FILE[mode]).then(r=>r.arrayBuffer()).then(buf=>{const bin=new Uint8Array(buf);GLT().parse(bin.buffer,'',gl=>{if(mode!==faceMode)return;const sc=gl.scene;
+const MODEL_FILE={hf:'jina_hf','3d':'jina'},MODEL_LABEL={hf:'지나: 실사','3d':'지나: 3D'};
+function loadJina(){const mode=faceMode;LOADB(MODEL_FILE[mode]).then(buf=>{const bin=new Uint8Array(buf);GLT().parse(bin.buffer,'',gl=>{if(mode!==faceMode)return;const sc=gl.scene;
  sc.traverse(o=>{if(o.isMesh){o.frustumCulled=false;o.castShadow=false;if(o.material&&mode==='hf'){o.material.metalness=0;o.material.roughness=Math.max(.6,o.material.roughness||0)}}});
  const m=new THREE.AnimationMixer(sc),a={};
  if(mode==='hf'){const clip=gl.animations[0];if(!clip)return;
@@ -891,13 +893,13 @@ function loadJina(){const mode=faceMode;fetch(MODEL_FILE[mode]).then(r=>r.arrayB
  else{for(const c of gl.animations)a[c.name]=m.clipAction(c);if(!a.Walk||!a.Idle)return;a.Idle.play();a.Walk.play();a.Walk.setEffectiveWeight(0);J.g.clear();J.g.add(sc);J.glb={m,a,wW:0};if(!RIDE)J.g.visible=true}
  },()=>{})}).catch(()=>{})}
 loadJina();
-fetch('m/tunnel.glb').then(r=>{if(!r.ok)throw 0;return r.arrayBuffer()}).then(buf=>{const bin=new Uint8Array(buf);GLT().parse(bin.buffer,'',gl=>{const sc=gl.scene;
+LOADB('tunnel').then(buf=>{const bin=new Uint8Array(buf);GLT().parse(bin.buffer,'',gl=>{const sc=gl.scene;
  sc.traverse(o=>{if(o.isMesh&&o.material){const mm=o.material;if(mm.metalness>.25){mm.metalness=.3;mm.roughness=Math.max(mm.roughness,.3)}if(/bulb/.test(mm.name))mm.emissiveIntensity=2.5}});
  scene.add(sc);tunOld.visible=false},()=>{})}).catch(()=>{});
 
 /* ---------- Snowy Village station + red train ---------- */
 let TRAIN=null;const STEAM=[];
-fetch('m/station.glb').then(r=>{if(!r.ok)throw 0;return r.arrayBuffer()}).then(buf=>{const bin=new Uint8Array(buf);const SL_=new GLTFLoader();SL_.setMeshoptDecoder(MeshoptDecoder);SL_.parse(bin.buffer,'',gl=>{const sc=gl.scene;
+LOADB('station').then(buf=>{const bin=new Uint8Array(buf);const SL_=new GLTFLoader();SL_.setMeshoptDecoder(MeshoptDecoder);SL_.parse(bin.buffer,'',gl=>{const sc=gl.scene;
  sc.traverse(o=>{if(o.isMesh&&o.material){const mm=o.material;if(mm.metalness>.3){mm.metalness=.35;mm.roughness=Math.max(mm.roughness,.3)}if(/window|lamp|clockface/.test(mm.name)){mm.emissiveIntensity=/lamp/.test(mm.name)?3:1.6;mm.toneMapped=true}o.castShadow=false}});
  const get=n=>sc.getObjectByName(n);['track','station','station_lamps'].forEach(n=>{const o=get(n);if(o)scene.add(o)});
  const lo=get('loco'),te=get('tender'),ca=get('car');if(!lo||!te||!ca)return;
@@ -950,7 +952,7 @@ function trainUpd(dt){const T_=TRAIN,near=P.pos.z<-200;
  function palTex(v){const d=new Uint8Array(64),coat=pick(PAL.coat),hair=pick(PAL.hair),set=(i,c)=>{const h=new THREE.Color(c).getHex();d[i*4]=h>>16&255;d[i*4+1]=h>>8&255;d[i*4+2]=h&255;d[i*4+3]=255};
   const sk=pick(PAL.skin);[sk,hair,coat,dk(coat,.62),VI[v].j?pick(PAL.jeans):pick(PAL.pants),pick(PAL.shoe),pick(PAL.scarf),pick(PAL.hat),0x150d0b,pick(PAL.bag),new THREE.Color(sk).lerp(new THREE.Color(0xc0566a),.55),0xfaf7f2,0xe8e2da,0xefe6d8,dk(hair,.9),new THREE.Color(sk).lerp(new THREE.Color(0xf08c8c),.35)].forEach((c,i)=>set(i,c));
   const t=new THREE.DataTexture(d,16,1);t.colorSpace=THREE.SRGBColorSpace;t.magFilter=t.minFilter=THREE.NearestFilter;t.needsUpdate=true;return t}
- fetch('m/people.glb').then(r=>{if(!r.ok)throw 0;return r.arrayBuffer()}).then(buf=>{const bin=new Uint8Array(buf);GLT().parse(bin.buffer,'',gl=>{
+ LOADB('people').then(buf=>{const bin=new Uint8Array(buf);GLT().parse(bin.buffer,'',gl=>{
   const src=gl.scene,clips={};gl.animations.forEach(c=>clips[c.name]=c);const names=Object.keys(VI);let k=0;
   function make(n,role){const v=names[k++%names.length],root=SkelU.clone(src);let mesh=null;
    root.traverse(o=>{if(o.isMesh){o.visible=o.name===v;if(o.visible)mesh=o}});
@@ -958,7 +960,7 @@ function trainUpd(dt){const T_=TRAIN,near=P.pos.z<-200;
    const m=new THREE.AnimationMixer(root),cl=role==='browse'?clips.Browse:(VI[v].c?clips.WalkCarry:clips.Walk),a=m.clipAction(cl);a.play();a.time=Math.random()*cl.duration;
    n.g.clear();root.scale.setScalar((VI[v].f?.97:1.06)+Math.random()*.05);n.g.scale.setScalar(1);n.g.add(root);n.glb={m,a,cl};if(role!=='browse')a.timeScale=n.s/1.2}
   NPC.forEach(n=>make(n,'walk'));MKS.forEach(n=>{n.s=1;make(n,'browse')})})}).catch(()=>{});}
-fetch('m/smalltree.glb').then(r=>{if(!r.ok)throw 0;return r.arrayBuffer()}).then(buf=>{const bin=new Uint8Array(buf);GLT().parse(bin.buffer,'',gl=>{const sc=gl.scene;sc.updateMatrixWorld(true);const DLT=Lights();
+LOADB('smalltree').then(buf=>{const bin=new Uint8Array(buf);GLT().parse(bin.buffer,'',gl=>{const sc=gl.scene;sc.updateMatrixWorld(true);const DLT=Lights();
  for(const [rn,isV] of [['treeA',false],['treeB',true]]){const root=sc.getObjectByName(rn);if(!root)continue;const inv=new THREE.Matrix4().copy(root.matrixWorld).invert(),grp={};
   root.traverse(o=>{if(!o.isMesh)return;const m=o.material;if(m.metalness>.25){m.metalness=.3;m.roughness=Math.max(m.roughness,.3)}if(m.name==='needle')m.side=THREE.DoubleSide;if(/bulb/.test(m.name))m.emissiveIntensity=2.2;const k=o.geometry.uuid+'|'+m.uuid;(grp[k]=grp[k]||{g:o.geometry,m,x:[],bulb:/bulb/.test(m.name)}).x.push(new THREE.Matrix4().multiplyMatrices(inv,o.matrixWorld))});
   const list=STREES.filter(p=>p.v===isV);if(!list.length)continue;const P4=new THREE.Matrix4(),q=new THREE.Quaternion(),v3=new THREE.Vector3();
@@ -968,12 +970,12 @@ fetch('m/smalltree.glb').then(r=>{if(!r.ok)throw 0;return r.arrayBuffer()}).then
    im.instanceMatrix.needsUpdate=true;im.frustumCulled=false;scene.add(im)}}
  scene.add(DLT.build());smallOld.visible=false},()=>{})}).catch(()=>{});
 let CARN=null;
-fetch('m/carousel.glb').then(r=>{if(!r.ok)throw 0;return r.arrayBuffer()}).then(buf=>{const bin=new Uint8Array(buf);GLT().parse(bin.buffer,'',gl=>{const sc=gl.scene;
+LOADB('carousel').then(buf=>{const bin=new Uint8Array(buf);GLT().parse(bin.buffer,'',gl=>{const sc=gl.scene;
  sc.traverse(o=>{if(o.isMesh&&o.material){const mm=o.material;if(mm.name==='mirror'){mm.metalness=.2;mm.roughness=.15;mm.color.set(0xd8ecff)}else if(mm.metalness>.25){mm.metalness=.3;mm.roughness=Math.max(mm.roughness,.3)}if(mm.name==='bulb'){mm.emissiveIntensity=3}}});
  const r=sc.getObjectByName('rotor');if(!r)return;const hs=r.children.filter(o=>/^horse/.test(o.name));
  CAR.children.forEach(c=>c.visible=false);CAR.add(sc);CARN={r,h:hs,y0:hs.map(h=>h.position.y)}},()=>{})}).catch(()=>{});
 let JUNH=null;
-fetch('m/jun_hf.glb').then(r=>{if(!r.ok)throw 0;return r.arrayBuffer()}).then(buf=>{const bin=new Uint8Array(buf);GLT().parse(bin.buffer,'',gl=>{const sc=gl.scene;
+LOADB('jun_hf').then(buf=>{const bin=new Uint8Array(buf);GLT().parse(bin.buffer,'',gl=>{const sc=gl.scene;
  sc.traverse(o=>{if(o.isMesh){o.frustumCulled=false;if(o.material){o.material.metalness=0;o.material.roughness=Math.max(.6,o.material.roughness||0)}}});
  const m=new THREE.AnimationMixer(sc),clip=gl.animations[0];if(clip){for(const tr of clip.tracks){if(/hips.*\.position$/i.test(tr.name)){const v=tr.values;for(let i=3;i<v.length;i+=3){v[i]=v[0];v[i+2]=v[2]}}}m.clipAction(clip).play()}
  const holder=new THREE.Group();holder.add(sc);m.update(0);sc.updateMatrixWorld(true);const bb=new THREE.Box3().setFromObject(sc),h=bb.max.y-bb.min.y;if(h>.1){const k=1.8/h;sc.scale.multiplyScalar(k);sc.position.y-=bb.min.y*k}
@@ -986,7 +988,7 @@ fetch('m/jun_hf.glb').then(r=>{if(!r.ok)throw 0;return r.arrayBuffer()}).then(bu
 let ENVMAP=null;try{const pm=new THREE.PMREMGenerator(renderer);ENVMAP=pm.fromScene(new RoomEnvironment(),.04).texture;pm.dispose()}catch(e){}
 const envify=(m,k=.7)=>{if(ENVMAP&&m.isMeshStandardMaterial){m.envMap=ENVMAP;m.envMapIntensity=/glass/.test(m.name)?.45:(m.metalness>.3?1.1:k);m.needsUpdate=true}};
 const DISP=[{k:'disp_candy',o:new THREE.Vector3(-6,0,-83),r:new THREE.Vector3(0,0,-1),n:new THREE.Vector3(1,0,0)},{k:'disp_merry',o:new THREE.Vector3(6,0,-77),r:new THREE.Vector3(0,0,1),n:new THREE.Vector3(-1,0,0)}];
-fetch('m/display.glb').then(r=>{if(!r.ok)throw 0;return r.arrayBuffer()}).then(buf=>{const bin=new Uint8Array(buf);GLT().parse(bin.buffer,'',gl=>{const sc=gl.scene;
+LOADB('display').then(buf=>{const bin=new Uint8Array(buf);GLT().parse(bin.buffer,'',gl=>{const sc=gl.scene;
  for(const d of DISP){const g=sc.getObjectByName(d.k);if(!g)continue;
   g.traverse(o=>{if(!o.isMesh)return;const m=o.material;o.frustumCulled=true;
    envify(m,.45);if(/glass/.test(m.name)){m.transparent=true;m.opacity=.05;m.depthWrite=false;m.roughness=.05;m.metalness=0;m.color.set(0xe8f6ff);o.renderOrder=2}
@@ -994,7 +996,7 @@ fetch('m/display.glb').then(r=>{if(!r.ok)throw 0;return r.arrayBuffer()}).then(b
   const B=new THREE.Matrix4().makeBasis(d.r,new THREE.Vector3(0,1,0),d.n);B.setPosition(d.o.clone().addScaledVector(d.r,.45));g.position.set(0,0,0);g.rotation.set(0,0,0);g.scale.set(1,1,1);g.updateMatrix();
   g.applyMatrix4(B);scene.add(g)}},()=>{})}).catch(()=>{});
 const D2L=[],D2M=[];let D2SRC=null,D2BUILT=false;
-fetch('m/display2.glb').then(r=>{if(!r.ok)throw 0;return r.arrayBuffer()}).then(buf=>{const bin=new Uint8Array(buf);GLT().parse(bin.buffer,'',gl=>{D2SRC=gl.scene;buildD2()},()=>{})}).catch(()=>{});
+LOADB('display2').then(buf=>{const bin=new Uint8Array(buf);GLT().parse(bin.buffer,'',gl=>{D2SRC=gl.scene;buildD2()},()=>{})}).catch(()=>{});
 function buildD2(){if(D2BUILT||!D2SRC||!KITDONE||!D2L.length)return;D2BUILT=true;D2SRC.updateMatrixWorld(true);const TH=['th_toy','th_orn','th_bake','th_globe','th_knit','th_flower'],tmp=new THREE.Matrix4();
  const prep=m=>{envify(m,.45);if(/glass/.test(m.name)){m.transparent=true;m.opacity=.05;m.depthWrite=false;m.roughness=.05;m.metalness=0;m.color.set(0xe8f6ff)}else{if(m.metalness>.3){m.metalness=.45;m.roughness=Math.max(m.roughness,.28)}if(!(m.emissive&&m.emissive.getHex()))m.emissive=m.vertexColors?new THREE.Color(0x141414):m.color.clone().multiplyScalar(.16)}};
  const make=(root,list,tint)=>{root.traverse(o=>{if(!o.isMesh)return;prep(o.material);const byZ={};list.forEach(d=>(byZ[d.z]=byZ[d.z]||[]).push(d));
@@ -1004,12 +1006,12 @@ function buildD2(){if(D2BUILT||!D2SRC||!KITDONE||!D2L.length)return;D2BUILT=true
  TH.forEach((n,i)=>{const r=D2SRC.getObjectByName(n),L=D2L.filter(d=>d.th===i);if(r&&L.length)make(r,L,false)});d2Vis(zIdx())}
 function d2Vis(k){for(const m of D2M)m.visible=Math.abs(m.userData.z-k)<=1}
 let WRREADY=true,KITDONE=false,WRSRC=null,WRBUILT=false;
-fetch('m/wreath.glb').then(r=>{if(!r.ok)throw 0;return r.arrayBuffer()}).then(buf=>{const bin=new Uint8Array(buf);GLT().parse(bin.buffer,'',gl=>{WRSRC=gl.scene;buildWreaths()},()=>{WRREADY=false})}).catch(()=>{WRREADY=false});
+LOADB('wreath').then(buf=>{const bin=new Uint8Array(buf);GLT().parse(bin.buffer,'',gl=>{WRSRC=gl.scene;buildWreaths()},()=>{WRREADY=false})}).catch(()=>{WRREADY=false});
 function buildWreaths(){if(WRBUILT||!WRSRC||!KITDONE)return;WRBUILT=true;WRSRC.updateMatrixWorld(true);const tmp=new THREE.Matrix4();
  WRSRC.traverse(o=>{if(!o.isMesh)return;const mm=o.material;envify(mm,.35);if(/needle/.test(mm.name))mm.side=THREE.DoubleSide;if(mm.metalness>.3){mm.metalness=.4;mm.roughness=Math.max(mm.roughness,.3)}if(/berry/.test(mm.name)){mm.emissive=new THREE.Color(0x400008)}
   const im=new THREE.InstancedMesh(o.geometry,mm,WRM.length);WRM.forEach((m,i)=>im.setMatrixAt(i,tmp.multiplyMatrices(m,o.matrixWorld)));im.instanceMatrix.needsUpdate=true;im.frustumCulled=false;scene.add(im)});
  wrOld.visible=false;scene.traverse(o=>{if(o.isInstancedMesh&&o.userData.kitName==='wreath')o.visible=false})}
-fetch('m/kit.glb').then(r=>{if(!r.ok)throw 0;return r.arrayBuffer()}).then(buf=>{const bin=new Uint8Array(buf);GLT().parse(bin.buffer,'',gl=>decorate(gl.scene),()=>{})}).catch(()=>{});
+LOADB('kit').then(buf=>{const bin=new Uint8Array(buf);GLT().parse(bin.buffer,'',gl=>decorate(gl.scene),()=>{})}).catch(()=>{});
 function decorate(kit){const part=n=>{const o=kit.getObjectByName(n);return o&&o.isMesh?o:o&&o.children.find(c=>c.isMesh)};
  const BUF={},rnd=(()=>{let q=99;return()=>(q=q*16807%2147483647,(q-1)/2147483646)})();
  const put=(n,m4,col)=>{if(n==='wreath'){WRM.push(m4.clone());BUF.__wr=1;}if(n==='bow'&&WRREADY)return;(BUF[n]=BUF[n]||{m:[],c:[]}).m.push(m4.clone());BUF[n].c.push(col?new THREE.Color(col):null)};
@@ -1029,7 +1031,7 @@ function decorate(kit){const part=n=>{const o=kit.getObjectByName(n);return o&&o
  for(const n in BUF){if(n==='__wr')continue;const src=part(n);if(!src)continue;const b=BUF[n],im=new THREE.InstancedMesh(src.geometry,src.material.clone(),b.m.length);im.userData.kitName=n;if(n==='wreath'&&WRBUILT)im.visible=false;
   if(b.c[0]){im.material.color.set(0xffffff)}b.m.forEach((m,i)=>{im.setMatrixAt(i,m);if(b.c[i])im.setColorAt(i,b.c[i])});im.instanceMatrix.needsUpdate=true;if(im.instanceColor)im.instanceColor.needsUpdate=true;im.frustumCulled=false;scene.add(im)}
  scene.add(DL.build());KITDONE=true;buildWreaths();buildD2()}
-fetch('m/tree.glb').then(r=>{if(!r.ok)throw 0;return r.arrayBuffer()}).then(buf=>{const bin=new Uint8Array(buf);GLT().parse(bin.buffer,'',gl=>{
+LOADB('tree').then(buf=>{const bin=new Uint8Array(buf);GLT().parse(bin.buffer,'',gl=>{
  const root=gl.scene;root.updateMatrixWorld(true);const G={};root.traverse(o=>{if(!o.isMesh)return;const k=o.geometry.uuid+'|'+o.material.uuid;(G[k]=G[k]||{g:o.geometry,m:o.material,x:[]}).x.push(o.matrixWorld.clone())});
  const tg=new THREE.Group();tg.position.set(TREE.x,0,TREE.z);
  for(const k in G){const e=G[k];if(e.m.name==='needle'){e.m.side=THREE.DoubleSide}if(e.m.name==='star'){e.m.emissiveIntensity=2.2}if(e.m.metalness>.25){e.m.metalness=.25;e.m.roughness=Math.max(e.m.roughness,.3)}
