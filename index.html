@@ -153,7 +153,7 @@ body.riding .toast{top:15%;background:linear-gradient(#f3d27a,#c99a3c);color:#4a
   <button class="opt main" data-a="start" id="startBtn">거리를 불러오는 중…</button>
 </div></div></div>
 
-<script>window.BUILD='202612141030';(function(){try{if(location.protocol!=='https:'||!/github\.io$/.test(location.hostname))return;fetch('version.txt?t='+Date.now(),{cache:'no-store'}).then(r=>r.ok?r.text():'').then(v=>{v=(v||'').trim();if(v&&v!==window.BUILD&&sessionStorage.getItem('jinaReload')!==v){sessionStorage.setItem('jinaReload',v);const u=new URL(location.href);u.searchParams.set('v',v);location.replace(u.toString())}}).catch(()=>{})}catch(e){}})()</script>
+<script>window.BUILD='202612221545';(function(){try{if(location.protocol!=='https:'||!/github\.io$/.test(location.hostname))return;fetch('version.txt?t='+Date.now(),{cache:'no-store'}).then(r=>r.ok?r.text():'').then(v=>{v=(v||'').trim();if(v&&v!==window.BUILD&&sessionStorage.getItem('jinaReload')!==v){sessionStorage.setItem('jinaReload',v);const u=new URL(location.href);u.searchParams.set('v',v);location.replace(u.toString())}}).catch(()=>{})}catch(e){}})()</script>
 <script type="importmap">{"imports":{"three":"https://cdn.jsdelivr.net/npm/three@0.160.0/build/three.module.js","three/addons/":"https://cdn.jsdelivr.net/npm/three@0.160.0/examples/jsm/"}}</script>
 <script type="module">
 import * as THREE from 'three';
@@ -173,14 +173,16 @@ const GLT=()=>{const L=new GLTFLoader();L.setMeshoptDecoder(MeshoptDecoder);retu
 const $=id=>document.getElementById(id);
 const cv=$('cv');
 /* light mode for weak GPUs (laptop integrated graphics) or after the GPU gave up once */
-const LITE=(()=>{const q=new URLSearchParams(location.search);if(q.has('hq'))return false;if(q.has('lite'))return true;try{if(localStorage.getItem('jinaLite')==='1')return true}catch(e){}
+/* after a GPU stop, light mode lasts one day and then full quality comes back */
+const LITESAVED=(()=>{try{const t=+localStorage.getItem('jinaLite')||0;if(t&&Date.now()-t<864e5)return true;localStorage.removeItem('jinaLite')}catch(e){}return false})();
+const LITE=(()=>{const q=new URLSearchParams(location.search);if(q.has('hq'))return false;if(q.has('lite'))return true;if(LITESAVED)return true;
  try{const c=document.createElement('canvas').getContext('webgl');const d=c&&c.getExtension('WEBGL_debug_renderer_info');const r=d?String(c.getParameter(d.UNMASKED_RENDERER_WEBGL)):'';
   if(/Intel|UHD|Iris|HD Graphics|SwiftShader|llvmpipe|Microsoft Basic/i.test(r))return true}catch(e){}
  return (navigator.deviceMemory&&navigator.deviceMemory<=2)})();
 let renderer;
 try{renderer=new THREE.WebGLRenderer({canvas:cv,antialias:!LITE,powerPreference:'high-performance'})}catch(e){$('mt').innerHTML='<p class="err">이 기기에서는 3D 화면(WebGL)을 켤 수 없어요.</p>';throw e}
 renderer.toneMapping=THREE.ACESFilmicToneMapping;renderer.toneMappingExposure=1.0;
-cv.addEventListener('webglcontextlost',e=>{e.preventDefault();try{localStorage.setItem('jinaLite','1')}catch(_){}
+cv.addEventListener('webglcontextlost',e=>{e.preventDefault();try{localStorage.setItem('jinaLite',String(Date.now()))}catch(_){}
  const d=document.createElement('div');d.style.cssText='position:fixed;inset:0;z-index:99;display:grid;place-items:center;background:rgba(20,10,40,.85);color:#fff;font:20px Jua,sans-serif;text-align:center;padding:24px';
  d.textContent='그래픽이 잠시 멈췄어요. 가벼운 모드로 다시 시작할게요 ❄️';document.body.appendChild(d);setTimeout(()=>location.reload(),1800)},false);
 const scene=new THREE.Scene();scene.background=new THREE.Color(0x4a3d78);scene.fog=new THREE.FogExp2(0x8a6f96,0.014);
@@ -473,7 +475,10 @@ function person(o){const g=new THREE.Group(),coat=M(o.coat,{side:THREE.DoubleSid
  if(o.star)add(starSmall,M(0xffd84d,{emissive:0x886600}),-.105,1.73,.1,g).rotation.y=-.7;
  g.scale.setScalar(o.scale||1);return{g,legs,arms}}
 function animate(m,ph,mv,dt){const k=mv?Math.sin(ph):0;for(let i=0;i<2;i++){const s=i?-1:1;m.legs[i].rotation.x+=((s*k*.6)-m.legs[i].rotation.x)*Math.min(1,dt*14);m.arms[i].rotation.x+=((-s*k*.5)-m.arms[i].rotation.x)*Math.min(1,dt*14)}}
-const J=person({coat:0xf3bccb,long:1,leg:0xf3ebe6,shoe:0xffffff,skirt:0x9fdcc8,hair:'bob',scarf:0xa6e3d2,bag:1,star:1,mitten:0xffffff,blush:1});scene.add(J.g);J.g.visible=false;setTimeout(()=>{if(!RIDE)J.g.visible=true},15000);
+const J=person({coat:0xf3bccb,long:1,leg:0xf3ebe6,shoe:0xffffff,skirt:0x9fdcc8,hair:'bob',scarf:0xa6e3d2,bag:1,star:1,mitten:0xffffff,blush:1});scene.add(J.g);J.g.visible=false;let JREADY=false;
+/* the walk starts only once Jina is here (or the simple figure stands in after a failure / 15 s) */
+function jinaReady(){if(!RIDE)J.g.visible=true;if(JREADY)return;JREADY=true;const b=$('startBtn');if(b)b.textContent='산책 시작'}
+setTimeout(jinaReady,15000);
 const JUN=person({coat:0xeee0c6,leg:0x7d9cc6,shoe:0xe9e4dc,hair:'short',hairC:0x2a1f1a,scale:1.08});JUN.g.position.set(4.6,0,-48);JUN.g.rotation.y=-Math.PI/2;scene.add(JUN.g);
 {const gu=new THREE.Group();gu.position.set(.05,1.0,.24);gu.rotation.z=.9;JUN.g.add(gu);add(new THREE.CylinderGeometry(.2,.2,.08,16),M(0xd1924f),0,0,0,gu).rotation.x=Math.PI/2;add(new THREE.BoxGeometry(.05,.55,.04),M(0x6b4129),0,.38,0,gu);JUN.arms[0].rotation.x=-.9;JUN.arms[1].rotation.x=-.6}
 const cane=new THREE.Group();{const cm=M(0xffffff,{map:stripeTex('#e8344e','#ffffff',3)});add(new THREE.CylinderGeometry(.025,.025,.4,8),cm,0,-.2,0,cane);add(new THREE.TorusGeometry(.06,.025,6,12,Math.PI),cm,.06,0,0,cane)}cane.position.set(0,-.55,.05);cane.visible=false;JUN.arms[1].add(cane);
@@ -652,15 +657,21 @@ function cullScan(){const skip=new Set();[J&&J.g].forEach(g=>g&&g.traverse(o=>sk
 let cullT=0;function cullUpd(dt){cullT-=dt;if(cullT>0)return;cullT=.2;const z=RIDE&&cam?cam.position.z:P.pos.z;
  if(typeof NPC!=='undefined'){const nd=LITE?55:90;for(const n of NPC)n.g.visible=Math.abs(n.g.position.z-z)<nd;for(const n of MKS)n.g.visible=Math.abs(n.g.position.z-z)<nd}
  for(const e of CULL){const d=z>e.b?z-e.b:(z<e.a?e.a-z:0);const on=d<e.d;if(on)e.o.layers.enable(0);else e.o.layers.disable(0)}}
+/* soft contact shadows under Jina, Jun, passers-by and shoppers: one instanced draw call */
+const SHWHO=[J,JUN,...NPC,...MKS],SHD=(()=>{const[sc,sg]=cnv(64,64),gr=sg.createRadialGradient(32,32,0,32,32,32);[[0,1],[.3,.85],[.6,.38],[.82,.1],[1,0]].forEach(([p,a])=>gr.addColorStop(p,`rgba(255,255,255,${a})`));sg.fillStyle=gr;sg.fillRect(0,0,64,64);
+ const g=new THREE.PlaneGeometry(1.25,1.25);g.rotateX(-Math.PI/2);
+ const m=new THREE.InstancedMesh(g,new THREE.MeshBasicMaterial({map:new THREE.CanvasTexture(sc),color:0x15122e,transparent:true,opacity:.78,depthWrite:false,polygonOffset:true,polygonOffsetFactor:-2,polygonOffsetUnits:-2}),SHWHO.length);
+ m.frustumCulled=false;CULLSEEN.add(m);scene.add(m);return m})();const _sm=new THREE.Matrix4();
+function shadowUpd(){SHWHO.forEach((w,i)=>{const p=w.g.position,on=w===JUN||w.g.visible,j=w===J?Math.max(0,P.y):0,k=on?Math.max(.35,1-j*.4):0;
+ _sm.makeScale(k,1,k).setPosition(p.x,(w===J?GH:0)+.025,p.z);SHD.setMatrixAt(i,_sm)});SHD.instanceMatrix.needsUpdate=true}
 [3000,8000,15000,26000,45000].forEach(ms=>setTimeout(()=>{try{cullScan()}catch(e){console.warn(e)}},ms));
 function frame(now){const fmin=paused?120:33;if(now-lastF<fmin-2){requestAnimationFrame(frame);return}const fdt=now-lastF;lastF=now;if(!paused&&fdt<400){perfAcc+=fdt;perfN++;if(perfN>=60){const avg=perfAcc/perfN;perfAcc=perfN=0;if(avg>55&&PRMAX>(LITE?.7:1.1)){PRMAX=Math.max(LITE?.7:1.1,PRMAX-.15);resize()}else if(avg<38&&PRMAX<PRCAP){PRMAX=Math.min(PRCAP,PRMAX+.15);resize()}}}
  const dt=Math.min(.05,(now-last)/1000);last=now;T+=dt;PU.t.value=T;PU.tw.value=FEST>0?7:(st.done?5:2.4);PU.gold.value+=((FEST>0?1:0)-PU.gold.value)*Math.min(1,dt*2);
  if(!paused)update(dt);
  {const gh=groundH(P.pos.x,P.pos.z);GH+=(gh-GH)*Math.min(1,dt*14);}J.g.position.set(P.pos.x,P.y+GH,P.pos.z);J.g.rotation.y=P.head;if(JUNH)JUNH.m.update(dt);if(CARN){CARN.r.rotation.y+=dt*.42;CARN.h.forEach((h,i)=>h.position.y=CARN.y0[i]+Math.sin(T*2.2+i*1.7)*.2)}if(J.glb){const G=J.glb,w=P.moving&&P.y===0&&!paused?1:0;G.wW+=(w-G.wW)*Math.min(1,dt*8);G.a.Walk.setEffectiveWeight(G.wW);G.a.Idle.setEffectiveWeight(1-G.wW);G.a.Walk.timeScale=G.hf?1.25:1.75;G.m.update(dt)}else{animate(J,P.ph,P.moving&&P.y===0,dt);J.g.position.y+=P.moving?Math.abs(Math.sin(P.ph))*.03:0}
  if(st.warm<15)J.g.position.x+=Math.sin(T*45)*.006;
- for(const n of NPC){n.g.position.z+=n.d*n.s*dt;n.ph+=dt*7*n.s;if(n.g.position.z>n.a||n.g.position.z<n.b)n.d*=-1;n.ry=(n.ry??(n.d>0?0:Math.PI));n.ry+=((n.d>0?0:Math.PI)-n.ry)*Math.min(1,dt*5);n.g.rotation.y=n.ry;if(n.glb){if(Math.abs(n.g.position.z-P.pos.z)<45)n.glb.m.update(dt)}else animate(n,n.ph,true,dt)}
- for(const n of MKS)if(n.glb&&Math.abs(n.g.position.z-P.pos.z)<45)n.glb.m.update(dt);
- if(TRAIN)trainUpd(dt);wearFollow();carRot.rotation.y+=dt*.5;horses.forEach((h,i)=>h.position.y=1.3+Math.sin(T*2+i*1.6)*.25);topStar.rotation.y+=dt*.6;
+ for(const n of NPC)npcUpd(n,dt);for(const n of MKS)npcPose(n,dt);
+ if(TRAIN)trainUpd(dt);wearFollow();shadowUpd();carRot.rotation.y+=dt*.5;horses.forEach((h,i)=>h.position.y=1.3+Math.sin(T*2+i*1.6)*.25);topStar.rotation.y+=dt*.6;
  for(const s of STARS)if(s.m.visible){if(s.sp){const d=cam.position.distanceTo(s.m.position);s.sp.material.opacity=Math.min(1,Math.max(0,(d-1.8)/5))*.75}s.m.rotation.y+=dt*2;s.m.position.y=(s.high?2.1:1)+Math.sin(T*2.5+s.id)*.08}
  for(const s of SP){s.ring.material.opacity=.35+.25*Math.sin(T*3);s.label.visible=Math.hypot(s.x-P.pos.x,s.z-P.pos.z)<34}for(const B of BOOTHS)if(B.label)B.label.visible=Math.abs(B.z-P.pos.z)<14&&P.pos.z<-140;
  envAt(P.pos.z);zoneBanner();snowPts.material.color.lerp(FEST>0?FESTC:WHITEC,Math.min(1,dt*2));snowPts.material.size+=((FEST>0?.16:.09)-snowPts.material.size)*Math.min(1,dt*2);const snowAmt=clamp(Math.sin(T*.1)*1.4+.5,0,1)*E.sn+(E.sn>=1?.25:0);snowG.setDrawRange(0,Math.round(SN*clamp(snowAmt,0,1)));
@@ -705,16 +716,16 @@ function bgmPlay(idx){const a=ac();if(!a)return;bgmInit();if(!BGM.el)return;if(B
  if(BGM.cur>=0&&!el.paused){g.gain.cancelScheduledValues(a.currentTime);g.gain.setTargetAtTime(0,a.currentTime,.2);setTimeout(go,650)}else go();BGM.cur=idx;musChip()}
 function bgmStop(){BGM.tok++;if(BGM.g&&AC){BGM.g.gain.cancelScheduledValues(AC.currentTime);BGM.g.gain.setTargetAtTime(0,AC.currentTime,.3)}const e=BGM.el;if(e)setTimeout(()=>{if(!BGM.on)e.pause()},1200);BGM.cur=-1;musChip()}
 document.addEventListener('visibilitychange',()=>{if(!BGM.el)return;if(document.hidden){BGM.bgPaused=!BGM.el.paused;try{BGM.el.pause()}catch(e){}if(AC&&AC.state==='running')AC.suspend().catch(()=>{})}else if(BGM.bgPaused&&!MUTED){BGM.bgPaused=false;if(AC)AC.resume().catch(()=>{});BGM.el.play().catch(()=>{BGM.stuck=true})}});
-const kickAudio=()=>{if(MUTED)return;if(AC&&AC.state==='suspended')AC.resume().catch(()=>{});if(!BGM.on){setMusic(true);return}if(BGM.el&&(BGM.el.paused||BGM.stuck)){if(BGM.cur>=0){BGM.stuck=false;BGM.el.play().catch(()=>{BGM.stuck=true})}else bgmZone()}else if(!BGM.el)bgmZone()};
+const kickAudio=()=>{if(MUTED)return;if(AC&&AC.state==='suspended')AC.resume().catch(()=>{});if(!BGM.on){if(!BGM.userOff)setMusic(true);return}if(BGM.el&&(BGM.el.paused||BGM.stuck)){if(BGM.cur>=0){BGM.stuck=false;BGM.el.play().catch(()=>{BGM.stuck=true})}else bgmZone()}else if(!BGM.el)bgmZone()};
 ['pointerdown','pointerup','touchend','click','keydown'].forEach(t=>addEventListener(t,kickAudio,true));
-function bgmDuck(d){BGM.duck=d;if(BGM.g&&AC)BGM.g.gain.setTargetAtTime(d?0:.8,AC.currentTime,.25)}
+function bgmDuck(d){BGM.duck=d;if(BGM.g&&AC&&BGM.on)BGM.g.gain.setTargetAtTime(d?0:.8,AC.currentTime,.25)}
 function zIdx(){let k=0;ZB.forEach((b,i)=>{if(P.pos.z<b)k=i+1});return k}
 const SPK='<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 9.5h3.2L12 5.5v13l-4.8-4H4z" fill="currentColor"/><path class="w" d="M15.5 9a4 4 0 0 1 0 6"/><path class="w" d="M18 6.5a7.5 7.5 0 0 1 0 11"/><path class="x" d="M16 9.5l5 5M21 9.5l-5 5"/></svg>';
 function muteUI(){const th=$('taphint');if(th&&MUTED)th.classList.add('hide');document.querySelectorAll('.mutebtn').forEach(b=>{if(!b.firstChild)b.innerHTML=SPK;b.classList.toggle('off',MUTED);b.setAttribute('aria-label',MUTED?'소리 켜기':'소리 끄기')})}
 function setMute(m){MUTED=m;try{localStorage.setItem('jinaMute',m?'1':'0')}catch(e){}muteUI();
  document.querySelectorAll('video').forEach(v=>{v.muted=m||v.hasAttribute('autoplay')});
  if(m){if(BGM.el){try{BGM.el.pause()}catch(e){}}BGM.cur=-1;if(AC&&AC.state==='running')AC.suspend().catch(()=>{});toast('소리를 껐어요')}
- else{ac();BGM.cur=-1;if(BGM.on)bgmZone();else setMusic(true);toast('소리를 켰어요')}}
+ else{ac();BGM.cur=-1;if(BGM.on)bgmZone();else if(!BGM.userOff)setMusic(true);toast('소리를 켰어요')}}
 function bgmZone(k){if(!BGM.on)return;if(typeof RIDE!=='undefined'&&RIDE){bgmPlay(SONGS.findIndex(x=>x.id==='whereto'));return}const z=k===undefined?zIdx():k;bgmPlay(BGM.mode==='auto'?ZONE_SONG[z]:BGM.fixed);if(BGM.mode==='auto')setTimeout(()=>prefetchAround(z),1500)}
 function musChip(){$('mus').textContent=BGM.on&&BGM.cur>=0?'♪ '+SONGS[BGM.cur].t:'노래 켜기'}
 function setMusic(on){BGM.on=on;if(on)bgmZone();else bgmStop();musChip()}
@@ -759,7 +770,7 @@ function makeWear(W_,noLight){const g=new THREE.Group(),m=(c,o)=>new THREE.MeshS
  g.traverse(o=>{if(o.material)o.material.side=THREE.DoubleSide});return g}
 function wearUpd(){if(WEAR){scene.remove(WEAR);WEAR=null}if(!st.wear)return;WEAR=makeWear(st.wear);scene.add(WEAR)}
 const _hv=new THREE.Vector3(),_ev=new THREE.Vector3(),_up=new THREE.Vector3(),_q=new THREE.Quaternion(),_qy=new THREE.Quaternion();
-function wearFollow(){if(!WEAR)return;const hb=J.g.getObjectByName('Head'),he=J.g.getObjectByName('head_end');if(!hb||!he){WEAR.visible=false;return}WEAR.visible=true;
+function wearFollow(){if(!WEAR)return;const hb=J.g.getObjectByName('Head'),he=J.g.getObjectByName('head_end');if(!hb||!he||!J.g.visible){WEAR.visible=false;return}WEAR.visible=true;
  hb.getWorldPosition(_hv);he.getWorldPosition(_ev);_up.subVectors(_ev,_hv);const len=_up.length()||.2;_up.normalize();
  _q.setFromUnitVectors(new THREE.Vector3(0,1,0),_up);_qy.setFromAxisAngle(new THREE.Vector3(0,1,0),P.head);WEAR.quaternion.copy(_q).multiply(_qy);
  WEAR.position.copy(_ev).addScaledVector(_up,-len*.22);}
@@ -795,7 +806,7 @@ function celebrate(){if($('cele'))return;paused=true;
  let can=false,done=false;setTimeout(()=>can=true,2500);
  const end=()=>{if(!can||done)return;done=true;el.classList.remove('on');setTimeout(()=>{alive=false;el.remove();removeEventListener('resize',rs);paused=false;finale()},600)};
  el.addEventListener('click',end);setTimeout(()=>{can=true;end()},12000)}
-function finale(){show('crowd',`<h2>모두 함께, 메리 크리스마스!</h2><p>코코아부터 눈 덮인 마을까지, 크리스마스 거리를 모두 걸었어요. 이제 밤하늘에 불꽃이 올라가고 거리의 전구가 더 빠르게 반짝여요.</p><button class="opt main" data-a="sharego">🎁 친구에게 자랑하기</button>${back('계속 산책하기')}<button class="opt" data-a="reset">처음부터 다시</button>`)}
+function finale(){show('crowd',`<h2>모두 함께, 메리 크리스마스!</h2><p>코코아부터 눈 덮인 마을까지, 크리스마스 거리를 모두 걸었어요. 이제 밤하늘에 불꽃이 올라가고 거리의 전구가 더 빠르게 반짝여요.</p><button class="opt main" data-a="sharego">🎁 친구에게 자랑하기</button>${back('계속 산책하기')}<button class="opt" data-a="resetAll">처음부터 다시</button>`)}
 const SCN={
  cocoa:()=>show('cocoa',`<h2>코코아 코너</h2><p>창가 자리, 김이 오르는 머그잔을 두 손으로 감싸요. 뭘 마실까?</p><div class="opts">${['마시멜로 코코아','페퍼민트 라떼','시나몬 밀크티'].map(v=>btn('drink',v)).join('')}</div>`),
  jun:()=>{const b=[];if(st.gift&&!st.given)b.push(btn('give',0,'캔디케인 건네기'));b.push(btn('sing',0,'같이 노래하기'),btn('close',0,'인사만 하고 지나가기'));show('busk',`<h2>훈이의 버스킹</h2><p class="say"><b>훈이</b>${st.stamps.jun?'또 왔네요! 한 곡 더 할까요?':'안녕하세요, 훈이에요. 지나 씨, 한 곡 같이 할래요?'}</p><div class="opts">${b.join('')}</div>`)},
@@ -807,7 +818,7 @@ const SCN={
  tunnel:()=>show('tunnel',`<h2>캔디케인 터널</h2><p>줄무늬 아치에 불빛이 가득! 여기서 사진 한 장 찍을까요?</p><div class="opts">${btn('photo','open','두 팔 벌리기')}${btn('photo','wave','손 흔들기')}${btn('photo','v','브이')}</div>`),
  village:()=>show('village',`<h2>눈 덮인 마을</h2><p>거리 끝에서 눈 덮인 마을로 길이 이어져요.</p><div class="opts">${btn('look2',0,'마을 내려다보기')}</div>`)};
 const ACT={
- start(){const b=$('startBtn');if(b)b.removeAttribute('id');document.body.classList.add('started');closeM();ac();setMusic(true)},close(){closeM()},
+ start(){if(!JREADY){toast('지나가 오고 있어요. 잠시만요!');return}const b=$('startBtn');if(b)b.removeAttribute('id');document.body.classList.add('started');closeM();ac();setMusic(true)},close(){closeM()},
  drink(v){st.warm=100;text(`<h2>후, 따뜻해</h2><p>${esc(v)} 한 잔에 손끝까지 녹았어요. 따뜻함이 가득 찼어요.</p>${stamp('cocoa')}${back()}`)},
  sing(){singT=4;{const v=MV.querySelector('video');if(v){v.currentTime=0;v.play().catch(()=>{})}else playSong()}text(`<h2>거리 위 듀엣</h2><p class="say"><b>지나</b>안녕하세요, 지나에요!</p><p class="say"><b>훈이</b>훈이에요. 메리 크리스마스!</p><p>두 사람 노래에 지나가던 사람들이 걸음을 멈추고 박수를 쳤어요.</p>${stamp('jun')}${back()}`)},
  give(){st.given=1;save();cane.visible=true;ding(true);text(`<h2>선물 전달</h2><p class="say"><b>지나</b>이거, 훈이 씨 주려고 샀어요.</p><p class="say"><b>훈이</b>저 주는 거예요? 고마워요, 지나 씨.</p><p>훈이가 캔디케인을 손에 쥐고 다시 기타를 쳐요.</p>${back()}`)},
@@ -825,7 +836,7 @@ const ACT={
   const ps=PSTAMP;PSTAMP='';text(`${ps}<h2>${B?B.n:'⭐ 별 가게'}</h2><p>${B?'노점 주인: "어서 와요! 별로 살 수 있어요."<br>':''}모은 별: <b>${st.stars}개</b></p><div class="shop">${rows}</div>${back('닫기')}`)},
  buyit(v){BAGOPEN=false;const it=SHOP[+v];if(!it)return;if(st.stars<it.p){toast(`별이 ${it.p-st.stars}개 더 필요해요`);return}
   st.stars-=it.p;st.inv[it.id]=(st.inv[it.id]||0)+1;ding(true);if(!st.stamps.market){PSTAMP=stamp('market')}if(it.wear){st.wear=it.id;wearUpd()}save();hud();toast(`${it.n}을(를) 샀어요!`);
-  if(it.id==='cocoa'||it.id==='cookie'){st.inv[it.id]--;st.ate=(st.ate||0)+1;save();const ps=PSTAMP;PSTAMP='';text(`${ps}<h2>${it.id==='cocoa'?'따끈한 핫초코':'바삭바삭 쿠키'}</h2><p>${it.id==='cocoa'?'마시멜로가 동동 뜬 핫초코를 마셨어요. 몸이 사르르 녹아요.':'생강 향이 솔솔 나는 쿠키를 한 입 베어 물었어요.'}</p>${btn('shop',CURB,'가게로 돌아가기')}${back()}`);return}
+  if(it.id==='cocoa'||it.id==='cookie'){st.inv[it.id]--;st.ate=(st.ate||0)+1;save();hud();const ps=PSTAMP;PSTAMP='';text(`${ps}<h2>${it.id==='cocoa'?'따끈한 핫초코':'바삭바삭 쿠키'}</h2><p>${it.id==='cocoa'?'마시멜로가 동동 뜬 핫초코를 마셨어요. 몸이 사르르 녹아요.':'생강 향이 솔솔 나는 쿠키를 한 입 베어 물었어요.'}</p>${btn('shop',CURB,'가게로 돌아가기')}${back()}`);return}
   ACT.shop(CURB)},
  wear(v){st.wear=st.wear===v?'':v;wearUpd();save();if(BAGOPEN)ACT.bag();else ACT.shop(CURB)},
  usefw(){if(!(st.inv.fw>0))return;st.inv.fw--;save();hud();closeM();setTimeout(()=>sparkleShow(),300)},
@@ -838,8 +849,10 @@ const ACT={
  look2(){setVid('aerial');text(`<h2>불 켜진 마을</h2><p>작은 지붕마다 불이 켜져 있어요. 오늘 밤은 어디든 따뜻해 보여요.</p>${stamp('village')}${back()}`)},
  sharego(){shareGame()},
  resetAsk(){text(`<h2>미션을 처음부터 할까요?</h2><p>모은 스탬프와 미션 기록이 모두 지워지고, 거리의 별도 다시 나타나요.</p><p class="hint">가지고 있는 별 개수와 선물상자 속 물건은 그대로 남아요.</p><button class="opt main" data-a="resetMis">네, 처음부터 할게요</button><button class="opt" data-a="close">아니요</button>`)},
- resetMis(){const keep={stars:st.stars,inv:st.inv,wear:st.wear,ate:st.ate,total:st.total};Object.assign(st,fresh(),keep);STARS.forEach(s=>s.m.visible=true);wishTags.clear();cane.visible=false;smScarf.visible=false;finaleNext=false;save();hud();closeM();toast('미션을 처음부터 다시 시작해요')},
- reset(){Object.assign(st,fresh());STARS.forEach(s=>s.m.visible=true);wishTags.clear();cane.visible=false;smScarf.visible=false;P.pos.set(0,0,4);P.head=Math.PI;camYaw=0;save();hud();closeM();toast('처음부터 다시 걸어요')}};
+ resetMis(){const keep={stars:st.stars,inv:st.inv,wear:st.wear,ate:st.ate,total:st.total};Object.assign(st,fresh(),keep);STARS.forEach(s=>s.m.visible=true);wishTags.clear();cane.visible=false;setScarf(false);finaleNext=false;save();hud();closeM();toast('미션을 처음부터 다시 시작해요')},
+ resetAll(){text(`<h2>정말 처음부터 할까요?</h2><p>스탬프와 소원, 모은 별, 선물상자 속 물건까지 모두 지워져요. 되돌릴 수 없어요.</p>${back('아니요, 계속 산책할래요')}<button class="opt" data-a="reset">네, 모두 지울게요</button>`)},
+ hq(){try{localStorage.removeItem('jinaLite')}catch(e){}save();location.reload()},
+ reset(){Object.assign(st,fresh(),{total:0,gotAt:{},ate:0});STARS.forEach(s=>s.m.visible=true);wishTags.clear();cane.visible=false;setScarf(false);wearUpd();P.pos.set(0,0,4);P.head=Math.PI;camYaw=0;save();hud();closeM();toast('처음부터 다시 걸어요')}};
 MT.addEventListener('click',e=>{const b=e.target.closest('[data-a]');if(!b)return;const f=ACT[b.dataset.a];if(f)f(b.dataset.v)});
 const ZONES=[
  {n:'벽돌 거리',d:'전구 터널 아래 코코아 코너와 훈이의 버스킹',z:4,img:'street'},
@@ -873,12 +886,12 @@ function drawMap(c,full){const g=c.getContext('2d'),W=c.width,H=c.height,u=full?
  return{Y,k,pad}}
 const mini=$('mini');{const pr=Math.min(devicePixelRatio||1,2);mini.width=80*pr;mini.height=190*pr}
 let miniT=0;
-function bigMap(){if(paused)return;show(null,`<h2>지도</h2><canvas id="bigmap" width="680" height="1080"></canvas><div class="legend"><span><i style="background:#e8344e"></i>미션 장소</span><span><i style="background:#f2b632"></i>미션 완료</span><span><i style="background:#ff3d7f;border-radius:2px"></i>지나</span><span><i style="background:#2f8a5f"></i>트리</span></div><p class="hint">거리 이름이나 장소를 누르면 그 거리로 바로 이동해요.</p><button class="opt" data-a="resetAsk">🔄 미션 처음부터 다시 하기</button>${back('지도 닫기')}`);
+function bigMap(){if(paused)return;show(null,`<h2>지도</h2><canvas id="bigmap" width="680" height="1080"></canvas><div class="legend"><span><i style="background:#e8344e"></i>미션 장소</span><span><i style="background:#f2b632"></i>미션 완료</span><span><i style="background:#ff3d7f;border-radius:2px"></i>지나</span><span><i style="background:#2f8a5f"></i>트리</span></div><p class="hint">거리 이름이나 장소를 누르면 그 거리로 바로 이동해요.</p><button class="opt" data-a="resetAsk">🔄 미션 처음부터 다시 하기</button>${LITESAVED?'<button class="opt" data-a="hq">✨ 원래 화질로 돌아가기</button>':''}${back('지도 닫기')}`);
  const c=$('bigmap'),m=drawMap(c,true);c.onclick=e=>{const r=c.getBoundingClientRect(),yy=(e.clientY-r.top)*c.height/r.height,z=8-(c.height-m.pad-yy)/m.k;let k=0;ZONES.forEach((zz,i)=>{if(z<=zz.z+.5)k=i});ACT.goto(k)}}
 mini.onclick=bigMap;{const setMini=off=>{document.body.classList.toggle('minioff',off);$('minitog').setAttribute('aria-label',off?'지도 펼치기':'지도 접기');try{localStorage.setItem('jinaMini2',off?'1':'0')}catch(e){}};let off0=true;try{off0=localStorage.getItem('jinaMini2')!=='0'}catch(e){}setMini(off0);$('minitog').onclick=e=>{e.stopPropagation();setMini(!document.body.classList.contains('minioff'))}}
 function musicMenu(){if(paused)return;const zs=ENV.map((e,i)=>[ZONE_SONG[i],e.n]);
  show(null,`<h2>Jinaa 노래</h2><a class="ytlink" href="https://youtube.com/@jinaa-w8p" target="_blank" rel="noopener"><svg viewBox="0 0 28 20" aria-hidden="true"><rect width="28" height="20" rx="5" fill="#ff0033"/><path d="M11 5.5v9l8-4.5z" fill="#fff"/></svg><span>Jinaa 유튜브에서 더 듣기</span></a><p>${BGM.mode==='auto'?'거리를 옮길 때마다 그 거리 노래로 바뀌어요.':'고른 노래를 계속 들어요.'}</p><div class="songs"><button class="opt song${BGM.on&&BGM.mode==='auto'?' on':''}" data-a="song" data-v="auto"><span>거리마다 자동으로</span><small>추천</small></button>${SONGS.map((s,i)=>{const z=zs.filter(x=>x[0]===i).map(x=>x[1]);return`<button class="opt song${BGM.on&&BGM.mode==='fixed'&&BGM.fixed===i?' on':''}" data-a="song" data-v="${i}"><span>${esc(s.t)}</span><small>${z.length?z.join(', '):'자유 선곡'}</small></button>`}).join('')}<button class="opt song" data-a="song" data-v="off"><span>노래 끄기</span></button></div>${back('닫기')}`)}
-ACT.song=v=>{if(v==='off'){setMusic(false);toast('노래를 껐어요')}else if(v==='auto'){BGM.mode='auto';BGM.on=true;bgmZone();toast('거리마다 노래가 바뀌어요')}else{BGM.mode='fixed';BGM.fixed=+v;BGM.on=true;bgmPlay(+v);toast('♪ '+SONGS[+v].t)}closeM()};
+ACT.song=v=>{BGM.userOff=v==='off';if(v==='off'){setMusic(false);toast('노래를 껐어요')}else if(v==='auto'){BGM.mode='auto';BGM.on=true;bgmZone();toast('거리마다 노래가 바뀌어요')}else{BGM.mode='fixed';BGM.fixed=+v;BGM.on=true;bgmPlay(+v);toast('♪ '+SONGS[+v].t)}closeM()};
 let faceMode='hf';
 const MODEL_FILE={hf:'jina_hf','3d':'jina'},MODEL_LABEL={hf:'지나: 실사','3d':'지나: 3D'};
 function loadJina(){const mode=faceMode;LOADB(MODEL_FILE[mode]).then(buf=>{const bin=new Uint8Array(buf);GLT().parse(bin.buffer,'',gl=>{if(mode!==faceMode)return;const sc=gl.scene;
@@ -889,9 +902,9 @@ function loadJina(){const mode=faceMode;LOADB(MODEL_FILE[mode]).then(buf=>{const
   a.Walk=m.clipAction(clip);const idle=clip.clone();idle.name='IdleHF';a.Idle=m.clipAction(idle);a.Idle.play();a.Idle.paused=true;a.Idle.time=0;
   a.Walk.play();a.Walk.setEffectiveWeight(0);
   const holder=new THREE.Group();holder.add(sc);m.update(0);sc.updateMatrixWorld(true);const bb=new THREE.Box3().setFromObject(sc),h=bb.max.y-bb.min.y;if(h>.1){const k=1.66/h;sc.scale.multiplyScalar(k);sc.position.y-=bb.min.y*k}
-  J.g.clear();J.g.add(holder);J.glb={m,a,wW:0,hf:true,dur:clip.duration};if(!RIDE)J.g.visible=true}
+  J.g.clear();J.g.add(holder);J.glb={m,a,wW:0,hf:true,dur:clip.duration};jinaReady()}
  else{for(const c of gl.animations)a[c.name]=m.clipAction(c);if(!a.Walk||!a.Idle)return;a.Idle.play();a.Walk.play();a.Walk.setEffectiveWeight(0);J.g.clear();J.g.add(sc);J.glb={m,a,wW:0};if(!RIDE)J.g.visible=true}
- },()=>{})}).catch(()=>{})}
+ },jinaReady)}).catch(jinaReady)}
 loadJina();
 LOADB('tunnel').then(buf=>{const bin=new Uint8Array(buf);GLT().parse(bin.buffer,'',gl=>{const sc=gl.scene;
  sc.traverse(o=>{if(o.isMesh&&o.material){const mm=o.material;if(mm.metalness>.25){mm.metalness=.3;mm.roughness=Math.max(mm.roughness,.3)}if(/bulb/.test(mm.name))mm.emissiveIntensity=2.5}});
@@ -942,23 +955,71 @@ function trainUpd(dt){const T_=TRAIN,near=P.pos.z<-200;
  T_.g.position.x=T_.x;T_.g.visible=T_.st!=='gone'&&P.pos.z<-150&&!RIDE;T_.hl.intensity=T_.g.visible?9:0;
  T_.puff-=dt*(T_.st==='stop'?.5:1+T_.v*.12);if(T_.puff<0&&T_.g.visible){T_.puff=.22;const s=STEAM.find(q=>q.l<=0);if(s){s.l=2.6;s.m.visible=true;s.m.position.set(T_.x+2.45,3.6,-249.5);s.m.scale.setScalar(.8);s.vx=-T_.v*.35}}
  for(const s of STEAM)if(s.l>0){s.l-=dt;s.m.position.y+=dt*1.4;s.m.position.x+=(s.vx||0)*dt;s.m.scale.multiplyScalar(1+dt*.7);s.m.material.opacity=Math.max(0,s.l/2.6)*.7;if(s.l<=0)s.m.visible=false}}
+/* passers-by: walk in curves, stop at shop windows, stroll in pairs, step aside for Jina, glance around */
+const NZ=[...NPC];NPC.forEach((n,i)=>{const mk=n.g.position.z<-140;n.a=mk?-149.5:-3;n.b=mk?-181.5:-101;n.mx=mk?3.9:3.7;n.v=n.s;n.ry=n.d>0?0:Math.PI;n.tx=n.g.position.x;n.hold=0;n.next=2+Math.random()*12;n.shy=Math.random();n.lead=null});
+[[0,1],[4,5],[10,11],[14,15]].forEach(([a,b])=>{const L=NPC[a],F=NPC[b];if(!L||!F)return;F.lead=L;L.mate=F;F.side=Math.random()<.5?-1:1;L.s=F.s=.95;F.ry=L.ry;F.g.position.set(L.g.position.x+.6*F.side,0,L.g.position.z)});
+const WALKV=1.4;const angD=(a,b)=>Math.atan2(Math.sin(a-b),Math.cos(a-b));
+function npcUpd(n,dt){const p=n.g.position,far=Math.abs(p.z-P.pos.z)>95;let want=n.s,th;
+ if(n.lead){const L=n.lead,lp=L.g.position,c=Math.cos(L.ry),s=Math.sin(L.ry);
+  const ex=lp.x+c*.62*n.side-p.x,ez=lp.z-s*.62*n.side-p.z,fwd=ex*s+ez*c,lat=ex*c-ez*s;n.hold=L.hold;
+  if(L.hold>0&&Math.hypot(ex,ez)<.35){want=0;th=L.hh}else{want=clamp(L.v+fwd*1.4,0,n.s*1.7);th=L.ry+clamp(lat*.9,-.7,.7);if(want<.12)want=0}}
+ else if(n.hold>0){n.hold-=dt;want=0;th=n.hh;if(n.hold<=0)n.next=8+Math.random()*14}
+ else{n.next-=dt;if(p.z>n.a)n.d=-1;else if(p.z<n.b)n.d=1;
+  if(n.next<=0){if(Math.random()<.5&&Math.abs(p.x)>1.2){n.hold=3.5+Math.random()*5;n.hh=Math.sign(p.x)*(Math.PI/2)+(Math.random()-.5)*.7}else{n.tx=(Math.random()*2-1)*n.mx;n.next=6+Math.random()*10}}
+  let dx=clamp((n.tx-p.x)*.3,-.45,.45),dz=n.d;
+  if(!far)for(let k=-1;k<NZ.length;k++){const o=k<0?null:NZ[k];if(o===n||o&&(o===n.mate))continue;const q=o?o.g.position:P.pos,ox=q.x-p.x,oz=(q.z-p.z)*n.d;if(k<0&&RIDE)continue;
+   if(oz>-.3&&oz<2.6&&Math.abs(ox)<1){const w=(1-oz/2.9)*(1-Math.abs(ox))*1.5,sd=Math.abs(ox)<.08?(n.d>0?1:-1):-Math.sign(ox);dx+=sd*w;if(oz<1&&Math.abs(ox)<.45)want*=.45}}
+  if(Math.abs(p.x)>n.mx)dx=-Math.sign(p.x)*Math.max(.3,Math.abs(dx));th=Math.atan2(dx,dz)}
+ const da=angD(th,n.ry);n.ry+=clamp(da*3,-2.1,2.1)*dt;if(want>0)want*=Math.max(.35,Math.cos(Math.min(1.4,Math.abs(da))));
+ n.v+=(want-n.v)*Math.min(1,dt*3.5);if(want===0&&n.v<.03)n.v=0;
+ p.x+=Math.sin(n.ry)*n.v*dt;p.z+=Math.cos(n.ry)*n.v*dt;
+ if(!RIDE&&P.y<.6){const ox=p.x-P.pos.x,oz=p.z-P.pos.z,d=Math.hypot(ox,oz);if(d<.62&&d>.001){const k=(.62-d)*Math.min(1,dt*10)/d;p.x+=ox*k;p.z+=oz*k}}
+ if(!far)for(const o of NZ){if(o===n)continue;const ox=p.x-o.g.position.x,oz=p.z-o.g.position.z,d=Math.hypot(ox,oz);if(d<.52&&d>.001){const k=(.52-d)*Math.min(1,dt*6)/d;p.x+=ox*k;p.z+=oz*k}}
+ p.x=clamp(p.x,-n.mx-.5,n.mx+.5);n.g.rotation.y=n.ry;npcPose(n,dt)}
+const _nq=new THREE.Quaternion(),_nr=new THREE.Quaternion(),_nx=new THREE.Vector3();
+function turnBone(b,yaw){b.parent.getWorldQuaternion(_nq).invert();_nx.set(0,1,0).applyQuaternion(_nq);b.quaternion.premultiply(_nr.setFromAxisAngle(_nx,yaw))}
+function npcPose(n,dt){const G=n.glb;if(!G){if(n.role!=='browse'){n.ph+=dt*7*(n.v||0);animate(n,n.ph,(n.v||0)>.1,dt)}return}
+ const p=n.g.position;if(!n.g.visible||Math.abs(p.z-P.pos.z)>45)return;
+ if(G.walk){const w=clamp((n.v||0)/.45,0,1);G.w+=(w-G.w)*Math.min(1,dt*6);G.walk.setEffectiveWeight(G.w);G.idle.setEffectiveWeight(1-G.w);G.walk.setEffectiveTimeScale(Math.max(.35,n.v/(WALKV*G.k)))}
+ if(G.hb){G.head.quaternion.copy(G.hb);G.spine.quaternion.copy(G.sb)}G.m.update(dt);if(!G.head)return;
+ (G.hb||(G.hb=new THREE.Quaternion())).copy(G.head.quaternion);(G.sb||(G.sb=new THREE.Quaternion())).copy(G.spine.quaternion);
+ const ry=n.g.rotation.y;let t=null;const o=n.lead||n.mate;
+ {const ox=P.pos.x-p.x,oz=P.pos.z-p.z,d=Math.hypot(ox,oz),a=angD(Math.atan2(ox,oz),ry);if(!RIDE&&(n.shy===undefined||n.shy<.6)&&d<4.2&&d>.4&&Math.abs(a)<1.25)t=a}
+ G.gt-=dt;if(G.gt<0){G.gt=1.8+Math.random()*3.5;const r=Math.random();G.gm=o&&r<.55?1:0;G.gy=r>.8?(Math.random()-.5)*1.5:(Math.random()-.5)*.35}
+ if(t===null)t=G.gm&&o?angD(Math.atan2(o.g.position.x-p.x,o.g.position.z-p.z),ry):G.gy;
+ G.yaw+=(clamp(t,-.95,.95)-G.yaw)*Math.min(1,dt*3.2);turnBone(G.spine,G.yaw*.22);G.spine.updateMatrixWorld(true);turnBone(G.head,G.yaw*.78)}
 /* passers-by: rigged Blender people (6 outfits, palette-coloured, one draw call each) replace the block figures */
 {const PAL={skin:[0xf1cdb8,0xe9bfa5,0xdcae92,0xc99577,0xf5d6c6],hair:[0x1c1412,0x2a1d18,0x4a2f22,0x6b4430,0x3a2a24],
- coat:[0x7c5cbf,0xc94f66,0x3f6aa8,0xd08a3e,0x4f9a7c,0xa85d98,0x2f3a4f,0xe5dccb,0x8a3a3a,0x6f7f5c,0xd9c2a0,0x24424a],
+ coat:[0x8a7aa8,0xb5606c,0x56729a,0xc2935c,0x64907c,0xa5718f,0x46526a,0xe5dccb,0x964a48,0x7f8a6c,0xd4bd9c,0x4a6a70],
  pants:[0x2c2f45,0x3b3550,0x1f1f24,0x4a5a78,0x5b4a3e],jeans:[0x3d5a86,0x2e4466,0x5577a0],shoe:[0x2c2633,0x5a3a26,0x1a1a1e,0x7a5236,0xe9e4dc],
  scarf:[0xd1263f,0xf3ece0,0x2a7a52,0xe0a93a,0x8f2d4d,0x355d9a],hat:[0xffffff,0xd1263f,0xe9dcc6,0x8a8f99,0x2a7a52,0xf2b8c6],bag:[0xb07a4a,0xc8303e,0x2a2a30,0x9a6a3c,0xe8dcc0]};
  const VI={w_long:{f:1,c:0},m_puffer:{f:0,c:0},w_puffer:{f:1,c:1},m_over:{f:0,c:1},w_parka:{f:1,c:1,j:1},m_short:{f:0,c:1}};VI.m_puffer.j=1;
- const pick=a=>a[Math.random()*a.length|0],dk=(h,k)=>{const c=new THREE.Color(h);c.multiplyScalar(k);return c};
- function palTex(v){const d=new Uint8Array(64),coat=pick(PAL.coat),hair=pick(PAL.hair),set=(i,c)=>{const h=new THREE.Color(c).getHex();d[i*4]=h>>16&255;d[i*4+1]=h>>8&255;d[i*4+2]=h&255;d[i*4+3]=255};
+ let bagC=[];const pick=a=>a[Math.random()*a.length|0],pickCoat=()=>{if(!bagC.length)bagC=[...PAL.coat].sort(()=>Math.random()-.5);return bagC.pop()},dk=(h,k)=>{const c=new THREE.Color(h);c.multiplyScalar(k);return c};
+ function palTex(v){const d=new Uint8Array(64),coat=pickCoat(),hair=pick(PAL.hair),set=(i,c)=>{const h=new THREE.Color(c).getHex();d[i*4]=h>>16&255;d[i*4+1]=h>>8&255;d[i*4+2]=h&255;d[i*4+3]=255};
   const sk=pick(PAL.skin);[sk,hair,coat,dk(coat,.62),VI[v].j?pick(PAL.jeans):pick(PAL.pants),pick(PAL.shoe),pick(PAL.scarf),pick(PAL.hat),0x150d0b,pick(PAL.bag),new THREE.Color(sk).lerp(new THREE.Color(0xc0566a),.55),0xfaf7f2,0xe8e2da,0xefe6d8,dk(hair,.9),new THREE.Color(sk).lerp(new THREE.Color(0xf08c8c),.35)].forEach((c,i)=>set(i,c));
   const t=new THREE.DataTexture(d,16,1);t.colorSpace=THREE.SRGBColorSpace;t.magFilter=t.minFilter=THREE.NearestFilter;t.needsUpdate=true;return t}
+ /* woven coats, ribbed hats, striped scarves, soft folds and a little rim light; palette slot = texel index */
+ function cloth(m,g){if(!g.boundingBox)g.computeBoundingBox();const b=g.boundingBox,k=1.72/Math.max(b.max.y-b.min.y,b.max.z-b.min.z),U={ck:{value:k},c0:{value:b.min.clone()},plaid:{value:Math.random()<.3?1:0},stripe:{value:Math.random()<.6?1:0}};
+  m.onBeforeCompile=s=>{Object.assign(s.uniforms,U);s.vertexShader=s.vertexShader.replace('#include <common>','#include <common>\nuniform float ck;uniform vec3 c0;varying vec3 vQ;').replace('#include <begin_vertex>','#include <begin_vertex>\nvQ=(position-c0)*ck;');
+   s.fragmentShader=s.fragmentShader.replace('#include <common>','#include <common>\nuniform float plaid,stripe;varying vec3 vQ;\nfloat aln(float x){float w=fwidth(x);return mix(sin(x),0.,smoothstep(1.,3.,w));}')
+   .replace('#include <map_fragment>',`#include <map_fragment>
+    float sl=floor(vMapUv.x*16.);float an=vQ.x*34.;
+    if(sl==2.||sl==3.){float wv=aln((vQ.x+vQ.z)*420.)*aln(vQ.y*420.);float fo=sin(vQ.x*23.+sin(vQ.y*9.)*1.3)*sin(vQ.y*13.+vQ.z*17.);diffuseColor.rgb*=1.+.07*wv+.075*fo;
+     if(plaid>.5&&sl==2.){float a=smoothstep(.25,.4,abs(fract(vQ.x*6.)-.5)),c=smoothstep(.25,.4,abs(fract(vQ.y*6.)-.5));diffuseColor.rgb*=1.-.16*a-.16*c;}}
+    else if(sl==4.){diffuseColor.rgb*=1.+.06*aln((vQ.x+vQ.y)*380.)+.06*sin(vQ.y*30.+vQ.x*20.);}
+    else if(sl==6.){float r=step(.5,fract(vQ.y*17.));diffuseColor.rgb=mix(diffuseColor.rgb,mix(diffuseColor.rgb,vec3(.86,.82,.76),.75),stripe*r);diffuseColor.rgb*=1.+.12*aln((vQ.x+vQ.z)*150.);}
+    else if(sl==7.){diffuseColor.rgb*=1.+.14*aln((vQ.x+vQ.z)*130.)+.05*aln(vQ.y*260.);}
+    else if(sl==1.||sl==14.){diffuseColor.rgb*=1.+.22*aln(vQ.x*170.+vQ.z*60.);}`)
+   .replace('#include <emissivemap_fragment>',`#include <emissivemap_fragment>
+    float rm=pow(1.-clamp(dot(normalize(normal),normalize(vViewPosition)),0.,1.),3.);totalEmissiveRadiance+=diffuseColor.rgb*(sl==0.?.2:.14)+vec3(1.,.78,.55)*rm*.1;`)};m.customProgramCacheKey=()=>'cloth1'}
  LOADB('people').then(buf=>{const bin=new Uint8Array(buf);GLT().parse(bin.buffer,'',gl=>{
   const src=gl.scene,clips={};gl.animations.forEach(c=>clips[c.name]=c);const names=Object.keys(VI);let k=0;
   function make(n,role){const v=names[k++%names.length],root=SkelU.clone(src);let mesh=null;
    root.traverse(o=>{if(o.isMesh){o.visible=o.name===v;if(o.visible)mesh=o}});
-   if(!mesh)return;mesh.frustumCulled=false;mesh.material=mesh.material.clone();mesh.material.map=palTex(v);mesh.material.roughness=.85;mesh.material.metalness=0;
+   if(!mesh)return;mesh.frustumCulled=false;mesh.material=mesh.material.clone();mesh.material.map=palTex(v);mesh.material.roughness=.85;mesh.material.metalness=0;cloth(mesh.material,mesh.geometry);
    const m=new THREE.AnimationMixer(root),cl=role==='browse'?clips.Browse:(VI[v].c?clips.WalkCarry:clips.Walk),a=m.clipAction(cl);a.play();a.time=Math.random()*cl.duration;
-   n.g.clear();root.scale.setScalar((VI[v].f?.97:1.06)+Math.random()*.05);n.g.scale.setScalar(1);n.g.add(root);n.glb={m,a,cl};if(role!=='browse')a.timeScale=n.s/1.2}
+   n.g.clear();const hs=(VI[v].f?.94:1.02)+Math.random()*.1,ws=hs*(.95+Math.random()*.12);root.scale.set(ws,hs,ws);n.g.scale.setScalar(1);n.g.add(root);n.glb={m,a,cl,k:hs,w:1,yaw:0,gt:Math.random()*2,gy:0,gm:0,head:root.getObjectByName('head'),spine:root.getObjectByName('spine')};
+   if(role!=='browse'){const id=m.clipAction(clips.Idle);id.play();id.time=Math.random()*clips.Idle.duration;id.setEffectiveWeight(0);n.glb.walk=a;n.glb.idle=id}}
   NPC.forEach(n=>make(n,'walk'));MKS.forEach(n=>{n.s=1;make(n,'browse')})})}).catch(()=>{});}
 LOADB('smalltree').then(buf=>{const bin=new Uint8Array(buf);GLT().parse(bin.buffer,'',gl=>{const sc=gl.scene;sc.updateMatrixWorld(true);const DLT=Lights();
  for(const [rn,isV] of [['treeA',false],['treeB',true]]){const root=sc.getObjectByName(rn);if(!root)continue;const inv=new THREE.Matrix4().copy(root.matrixWorld).invert(),grp={};
@@ -1058,7 +1119,7 @@ addEventListener('keydown',e=>{if(e.target.tagName==='INPUT'){if(e.key==='Enter'
 addEventListener('keyup',e=>{if(KM[e.key])KB[KM[e.key]]=0});addEventListener('blur',()=>{KB.u=KB.d=KB.l=KB.r=0});
 
 requestAnimationFrame(frame);
-$('startBtn').textContent='산책 시작';if(!MUTED){try{setMusic(true)}catch(e){}}
+$('startBtn').textContent=JREADY?'산책 시작':'지나를 부르는 중…';if(!MUTED){try{setMusic(true)}catch(e){}}
 window.__ready=true;
 </script>
 <script>setTimeout(()=>{if(!window.__ready){const b=document.getElementById('startBtn');if(b)b.textContent='3D 엔진을 불러오지 못했어요. 새로고침해 주세요.'}},20000)</script>
