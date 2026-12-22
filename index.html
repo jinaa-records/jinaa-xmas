@@ -153,7 +153,7 @@ body.riding .toast{top:15%;background:linear-gradient(#f3d27a,#c99a3c);color:#4a
   <button class="opt main" data-a="start" id="startBtn">거리를 불러오는 중…</button>
 </div></div></div>
 
-<script>window.BUILD='202612221545';(function(){try{if(location.protocol!=='https:'||!/github\.io$/.test(location.hostname))return;fetch('version.txt?t='+Date.now(),{cache:'no-store'}).then(r=>r.ok?r.text():'').then(v=>{v=(v||'').trim();if(v&&v!==window.BUILD&&sessionStorage.getItem('jinaReload')!==v){sessionStorage.setItem('jinaReload',v);const u=new URL(location.href);u.searchParams.set('v',v);location.replace(u.toString())}}).catch(()=>{})}catch(e){}})()</script>
+<script>window.BUILD='202612221610';(function(){try{if(location.protocol!=='https:'||!/github\.io$/.test(location.hostname))return;fetch('version.txt?t='+Date.now(),{cache:'no-store'}).then(r=>r.ok?r.text():'').then(v=>{v=(v||'').trim();if(v&&v!==window.BUILD&&sessionStorage.getItem('jinaReload')!==v){sessionStorage.setItem('jinaReload',v);const u=new URL(location.href);u.searchParams.set('v',v);location.replace(u.toString())}}).catch(()=>{})}catch(e){}})()</script>
 <script type="importmap">{"imports":{"three":"https://cdn.jsdelivr.net/npm/three@0.160.0/build/three.module.js","three/addons/":"https://cdn.jsdelivr.net/npm/three@0.160.0/examples/jsm/"}}</script>
 <script type="module">
 import * as THREE from 'three';
@@ -979,7 +979,8 @@ function npcUpd(n,dt){const p=n.g.position,far=Math.abs(p.z-P.pos.z)>95;let want
 const _nq=new THREE.Quaternion(),_nr=new THREE.Quaternion(),_nx=new THREE.Vector3();
 function turnBone(b,yaw){b.parent.getWorldQuaternion(_nq).invert();_nx.set(0,1,0).applyQuaternion(_nq);b.quaternion.premultiply(_nr.setFromAxisAngle(_nx,yaw))}
 function npcPose(n,dt){const G=n.glb;if(!G){if(n.role!=='browse'){n.ph+=dt*7*(n.v||0);animate(n,n.ph,(n.v||0)>.1,dt)}return}
- const p=n.g.position;if(!n.g.visible||Math.abs(p.z-P.pos.z)>45)return;
+ const p=n.g.position;if(G.lo&&n.g.visible){const d=Math.hypot(p.x-cam.position.x,p.z-cam.position.z),nr=LITE?6:12,hi=G.hi.visible?d<nr+1.5:d<nr;G.hi.visible=hi;G.lo.visible=!hi}
+ if(!n.g.visible||Math.abs(p.z-P.pos.z)>45)return;
  if(G.walk){const w=clamp((n.v||0)/.45,0,1);G.w+=(w-G.w)*Math.min(1,dt*6);G.walk.setEffectiveWeight(G.w);G.idle.setEffectiveWeight(1-G.w);G.walk.setEffectiveTimeScale(Math.max(.35,n.v/(WALKV*G.k)))}
  if(G.hb){G.head.quaternion.copy(G.hb);G.spine.quaternion.copy(G.sb)}G.m.update(dt);if(!G.head)return;
  (G.hb||(G.hb=new THREE.Quaternion())).copy(G.head.quaternion);(G.sb||(G.sb=new THREE.Quaternion())).copy(G.spine.quaternion);
@@ -988,38 +989,46 @@ function npcPose(n,dt){const G=n.glb;if(!G){if(n.role!=='browse'){n.ph+=dt*7*(n.
  G.gt-=dt;if(G.gt<0){G.gt=1.8+Math.random()*3.5;const r=Math.random();G.gm=o&&r<.55?1:0;G.gy=r>.8?(Math.random()-.5)*1.5:(Math.random()-.5)*.35}
  if(t===null)t=G.gm&&o?angD(Math.atan2(o.g.position.x-p.x,o.g.position.z-p.z),ry):G.gy;
  G.yaw+=(clamp(t,-.95,.95)-G.yaw)*Math.min(1,dt*3.2);turnBone(G.spine,G.yaw*.22);G.spine.updateMatrixWorld(true);turnBone(G.head,G.yaw*.78)}
-/* passers-by: rigged Blender people (6 outfits, palette-coloured, one draw call each) replace the block figures */
-{const PAL={skin:[0xf1cdb8,0xe9bfa5,0xdcae92,0xc99577,0xf5d6c6],hair:[0x1c1412,0x2a1d18,0x4a2f22,0x6b4430,0x3a2a24],
- coat:[0x8a7aa8,0xb5606c,0x56729a,0xc2935c,0x64907c,0xa5718f,0x46526a,0xe5dccb,0x964a48,0x7f8a6c,0xd4bd9c,0x4a6a70],
- pants:[0x2c2f45,0x3b3550,0x1f1f24,0x4a5a78,0x5b4a3e],jeans:[0x3d5a86,0x2e4466,0x5577a0],shoe:[0x2c2633,0x5a3a26,0x1a1a1e,0x7a5236,0xe9e4dc],
- scarf:[0xd1263f,0xf3ece0,0x2a7a52,0xe0a93a,0x8f2d4d,0x355d9a],hat:[0xffffff,0xd1263f,0xe9dcc6,0x8a8f99,0x2a7a52,0xf2b8c6],bag:[0xb07a4a,0xc8303e,0x2a2a30,0x9a6a3c,0xe8dcc0]};
- const VI={w_long:{f:1,c:0},m_puffer:{f:0,c:0},w_puffer:{f:1,c:1},m_over:{f:0,c:1},w_parka:{f:1,c:1,j:1},m_short:{f:0,c:1}};VI.m_puffer.j=1;
- let bagC=[];const pick=a=>a[Math.random()*a.length|0],pickCoat=()=>{if(!bagC.length)bagC=[...PAL.coat].sort(()=>Math.random()-.5);return bagC.pop()},dk=(h,k)=>{const c=new THREE.Color(h);c.multiplyScalar(k);return c};
- function palTex(v){const d=new Uint8Array(64),coat=pickCoat(),hair=pick(PAL.hair),set=(i,c)=>{const h=new THREE.Color(c).getHex();d[i*4]=h>>16&255;d[i*4+1]=h>>8&255;d[i*4+2]=h&255;d[i*4+3]=255};
-  const sk=pick(PAL.skin);[sk,hair,coat,dk(coat,.62),VI[v].j?pick(PAL.jeans):pick(PAL.pants),pick(PAL.shoe),pick(PAL.scarf),pick(PAL.hat),0x150d0b,pick(PAL.bag),new THREE.Color(sk).lerp(new THREE.Color(0xc0566a),.55),0xfaf7f2,0xe8e2da,0xefe6d8,dk(hair,.9),new THREE.Color(sk).lerp(new THREE.Color(0xf08c8c),.35)].forEach((c,i)=>set(i,c));
-  const t=new THREE.DataTexture(d,16,1);t.colorSpace=THREE.SRGBColorSpace;t.magFilter=t.minFilter=THREE.NearestFilter;t.needsUpdate=true;return t}
- /* woven coats, ribbed hats, striped scarves, soft folds and a little rim light; palette slot = texel index */
- function cloth(m,g){if(!g.boundingBox)g.computeBoundingBox();const b=g.boundingBox,k=1.72/Math.max(b.max.y-b.min.y,b.max.z-b.min.z),U={ck:{value:k},c0:{value:b.min.clone()},plaid:{value:Math.random()<.3?1:0},stripe:{value:Math.random()<.6?1:0}};
-  m.onBeforeCompile=s=>{Object.assign(s.uniforms,U);s.vertexShader=s.vertexShader.replace('#include <common>','#include <common>\nuniform float ck;uniform vec3 c0;varying vec3 vQ;').replace('#include <begin_vertex>','#include <begin_vertex>\nvQ=(position-c0)*ck;');
-   s.fragmentShader=s.fragmentShader.replace('#include <common>','#include <common>\nuniform float plaid,stripe;varying vec3 vQ;\nfloat aln(float x){float w=fwidth(x);return mix(sin(x),0.,smoothstep(1.,3.,w));}')
-   .replace('#include <map_fragment>',`#include <map_fragment>
-    float sl=floor(vMapUv.x*16.);float an=vQ.x*34.;
-    if(sl==2.||sl==3.){float wv=aln((vQ.x+vQ.z)*420.)*aln(vQ.y*420.);float fo=sin(vQ.x*23.+sin(vQ.y*9.)*1.3)*sin(vQ.y*13.+vQ.z*17.);diffuseColor.rgb*=1.+.07*wv+.075*fo;
-     if(plaid>.5&&sl==2.){float a=smoothstep(.25,.4,abs(fract(vQ.x*6.)-.5)),c=smoothstep(.25,.4,abs(fract(vQ.y*6.)-.5));diffuseColor.rgb*=1.-.16*a-.16*c;}}
-    else if(sl==4.){diffuseColor.rgb*=1.+.06*aln((vQ.x+vQ.y)*380.)+.06*sin(vQ.y*30.+vQ.x*20.);}
-    else if(sl==6.){float r=step(.5,fract(vQ.y*17.));diffuseColor.rgb=mix(diffuseColor.rgb,mix(diffuseColor.rgb,vec3(.86,.82,.76),.75),stripe*r);diffuseColor.rgb*=1.+.12*aln((vQ.x+vQ.z)*150.);}
-    else if(sl==7.){diffuseColor.rgb*=1.+.14*aln((vQ.x+vQ.z)*130.)+.05*aln(vQ.y*260.);}
-    else if(sl==1.||sl==14.){diffuseColor.rgb*=1.+.22*aln(vQ.x*170.+vQ.z*60.);}`)
+/* passers-by: eight people built in Blender on a real (CC0) human body; one draw call each, a light version far away */
+{const PAL={skin:[0xf3cfb8,0xecc3a8,0xe4b598,0xd6a184,0xf7dccb],hair:[0x1a1210,0x241814,0x32211a,0x4a3022,0x5c3c28],
+ pants:[0x2c2f45,0x35323f,0x25252b,0x4a4f63,0x5b4a3e],jeans:[0x3d5a86,0x2e4466,0x4d6a94,0x2a2f3c],shoe:[0x2c2220,0x4e3324,0x1d1b1e,0x6b4630],
+ scarf:[0xb8323c,0xe9dfcc,0x2f6b4c,0xc9973f,0x7c3048,0x46618f],hat:[0xefe6d6,0xb23a40,0xcdbb9e,0x6f7681,0x2f6b4c,0xd9a3ad],bag:[0x8f5c3a,0xa8343c,0x2e2b2c,0x7a5638,0xd9c9ab],knit:[0xe9e2d6,0x8e3a40,0x59606c,0xcab08c,0x3c5c4c]};
+ const COAT={w_long:[0xc49a6c,0xd9c7a8,0x8c5a48,0x5a6272,0xb98a8c],m_puffer:[0x39506e,0x2c2f38,0x5d6b4c,0x8c3f3c,0xb48a4e],w_puffer:[0xe9dfd0,0xc7a3a6,0x8fa3ad,0x6b5a78,0xb9a184],m_over:[0x4a4f5c,0x2f3238,0x8a7258,0x5b4a42,0x6d7580],
+  w_parka:[0x6f7a5a,0xb99a72,0x4f6476,0x9a5f58,0xd0c3ac],m_short:[0x8a4a44,0x4d5f56,0xcdbfa6,0x49566e,0x6a5648],w_beret:[0xa84a52,0x3f4f66,0xcbb08c,0x5e4a60,0x4a5f54],m_field:[0x55604a,0x2f3d50,0x7a6048,0x3a3b40,0x8a5a3c]};
+ const VI={w_long:{f:1},m_puffer:{f:0,j:1},w_puffer:{f:1,r:1},m_over:{f:0,r:1},w_parka:{f:1,j:1,l:1},m_short:{f:0,l:1},w_beret:{f:1},m_field:{f:0,j:1}};
+ const pick=a=>a[Math.random()*a.length|0],mix=(a,b,t)=>new THREE.Color(a).lerp(new THREE.Color(b),t),bags={};
+ const coatOf=v=>{const b=bags[v]&&bags[v].length?bags[v]:(bags[v]=[...COAT[v]].sort(()=>Math.random()-.5));return b.pop()};
+ /* slots: skin hair coat trim pants shoe scarf hat dark bag lip white sole fur knit metal */
+ function palette(v){const coat=coatOf(v),sk=pick(PAL.skin),leather=pick([0x4a3428,0x2b2523,0x6b4a34]);
+  return[sk,pick(PAL.hair),coat,v==='w_puffer'||v==='m_puffer'?mix(coat,0x151518,.55):leather,VI[v].j?pick(PAL.jeans):pick(PAL.pants),pick(PAL.shoe),pick(PAL.scarf),pick(PAL.hat),0x1c1614,pick(PAL.bag),0xc76b78,0xf7f4ef,0x2a2522,0xefe4d2,pick(PAL.knit),0xb9a67a].map(c=>new THREE.Color(c))}
+ const PTEX=new THREE.TextureLoader().load('people_tex.webp');PTEX.colorSpace=THREE.NoColorSpace;PTEX.flipY=false;PTEX.anisotropy=4;
+ /* colour = palette slot x painted detail (faces, eyes, hair strands); weave, ribs and folds are added per slot */
+ function skinned(v,g){if(!g.boundingBox)g.computeBoundingBox();const b=g.boundingBox,k=1.72/(b.max.y-b.min.y),U={pal:{value:palette(v)},ptex:{value:PTEX},ck:{value:k},c0:{value:new THREE.Vector3((b.min.x+b.max.x)/2,b.min.y,(b.min.z+b.max.z)/2)},plaid:{value:/puffer/.test(v)?-1:Math.random()<.3?1:0},stripe:{value:Math.random()<.55?1:0}};
+  const m=new THREE.MeshStandardMaterial({roughness:.85,metalness:0,side:THREE.DoubleSide});
+  m.onBeforeCompile=s=>{Object.assign(s.uniforms,U);s.vertexShader=s.vertexShader.replace('#include <common>','#include <common>\nattribute vec4 color;uniform float ck;uniform vec3 c0;varying vec3 vQ;varying vec2 vT;varying vec2 vS;').replace('#include <begin_vertex>','#include <begin_vertex>\nvQ=(position-c0)*ck;vT=uv;vS=color.rg;');
+   s.fragmentShader=s.fragmentShader.replace('#include <common>','#include <common>\nuniform vec3 pal[16];uniform sampler2D ptex;uniform float plaid,stripe;varying vec3 vQ;varying vec2 vT;varying vec2 vS;int psl;\nfloat aln(float x){float w=fwidth(x);return mix(sin(x),0.,smoothstep(1.,3.,w));}')
+   .replace('#include <color_fragment>',`psl=int(floor(vS.x*16.));vec3 tx=texture2D(ptex,vT).rgb;diffuseColor.rgb=pal[psl]*tx*tx*2.;
+    if(psl==2){float wv=aln((vQ.x+vQ.z)*420.)*aln(vQ.y*420.);diffuseColor.rgb*=1.+(plaid<0.?0.:.035)*wv;
+     if(plaid>.5){float a=smoothstep(.25,.4,abs(fract(vQ.x*6.)-.5)),c=smoothstep(.25,.4,abs(fract(vQ.y*6.)-.5));diffuseColor.rgb*=1.-.15*a-.15*c;}}
+    else if(psl==4){diffuseColor.rgb*=1.+.06*aln((vQ.x+vQ.y)*380.);}
+    else if(psl==6){float r=step(.5,fract(vQ.y*17.));diffuseColor.rgb=mix(diffuseColor.rgb,mix(diffuseColor.rgb,vec3(.8,.76,.7),.7),stripe*r)*(1.+.12*aln((vQ.x+vQ.z)*170.));}
+    else if(psl==7||psl==14){diffuseColor.rgb*=1.+.13*aln((vQ.x+vQ.z)*150.)+.06*aln(vQ.y*300.);}
+    else if(psl==13){diffuseColor.rgb*=1.+.12*aln(vQ.x*260.+sin(vQ.y*190.)*2.)*aln(vQ.y*230.+vQ.z*120.);}
+    if(psl==2||psl==6||psl==7){float lu=dot(diffuseColor.rgb,vec3(.3,.59,.11));diffuseColor.rgb=mix(vec3(lu),diffuseColor.rgb,.8);}
+    diffuseColor.rgb*=mix(.42,1.,vS.y);`)
+   .replace('#include <roughnessmap_fragment>','float roughnessFactor=psl==1?.5:(psl==5||psl==9||psl==3)?.45:psl==11?.25:psl==15?.3:psl==0?.62:.88;')
    .replace('#include <emissivemap_fragment>',`#include <emissivemap_fragment>
-    float rm=pow(1.-clamp(dot(normalize(normal),normalize(vViewPosition)),0.,1.),3.);totalEmissiveRadiance+=diffuseColor.rgb*(sl==0.?.2:.14)+vec3(1.,.78,.55)*rm*.1;`)};m.customProgramCacheKey=()=>'cloth1'}
+    float rm=pow(1.-clamp(dot(normalize(normal),normalize(vViewPosition)),0.,1.),3.);totalEmissiveRadiance+=diffuseColor.rgb*(psl==0?vec3(.26,.2,.18):vec3(.15))+vec3(1.,.78,.55)*rm*(psl==1?.05:.09)*vS.y;`)};m.customProgramCacheKey=()=>'people2';return m}
  LOADB('people').then(buf=>{const bin=new Uint8Array(buf);GLT().parse(bin.buffer,'',gl=>{
-  const src=gl.scene,clips={};gl.animations.forEach(c=>clips[c.name]=c);const names=Object.keys(VI);let k=0;
-  function make(n,role){const v=names[k++%names.length],root=SkelU.clone(src);let mesh=null;
-   root.traverse(o=>{if(o.isMesh){o.visible=o.name===v;if(o.visible)mesh=o}});
-   if(!mesh)return;mesh.frustumCulled=false;mesh.material=mesh.material.clone();mesh.material.map=palTex(v);mesh.material.roughness=.85;mesh.material.metalness=0;cloth(mesh.material,mesh.geometry);
-   const m=new THREE.AnimationMixer(root),cl=role==='browse'?clips.Browse:(VI[v].c?clips.WalkCarry:clips.Walk),a=m.clipAction(cl);a.play();a.time=Math.random()*cl.duration;
-   n.g.clear();const hs=(VI[v].f?.94:1.02)+Math.random()*.1,ws=hs*(.95+Math.random()*.12);root.scale.set(ws,hs,ws);n.g.scale.setScalar(1);n.g.add(root);n.glb={m,a,cl,k:hs,w:1,yaw:0,gt:Math.random()*2,gy:0,gm:0,head:root.getObjectByName('head'),spine:root.getObjectByName('spine')};
-   if(role!=='browse'){const id=m.clipAction(clips.Idle);id.play();id.time=Math.random()*clips.Idle.duration;id.setEffectiveWeight(0);n.glb.walk=a;n.glb.idle=id}}
+  const src=gl.scene,clips={};gl.animations.forEach(c=>clips[c.name]=c);const names=Object.keys(VI).sort(()=>Math.random()-.5),free=names.filter(v=>!VI[v].r);let k=0,fk=0;
+  /* a cup keeps the left forearm up, a shopping bag keeps the right arm still */
+  const arm=(c,v)=>{const S=VI[v].l?'L':VI[v].r?'R':'';if(!S)return c;const id=c.name+'_'+S;if(clips[id])return clips[id];const re=new RegExp('^(upperarm|forearm)'+S+'\\.'),q=c.clone();q.name=id;q.tracks=c.tracks.filter(t=>!re.test(t.name)).concat(clips.WalkCarry.tracks.filter(t=>re.test(t.name)).map(t=>t.clone()));return clips[id]=q};
+  function make(n,role){const v=role==='browse'?free[fk++%free.length]:names[k++%names.length],root=SkelU.clone(src),drop=[];let hi=null,lo=null;
+   root.traverse(o=>{if(!o.isMesh)return;const p=o.name;if(p===v)hi=o;else if(p===v+'_lo')lo=o;else drop.push(o)});drop.forEach(o=>o.removeFromParent());if(!hi)return;
+   const mt=skinned(v,hi.geometry);[hi,lo].forEach(o=>{if(o){o.frustumCulled=false;o.material=mt}});if(lo)hi.visible=false;
+   const m=new THREE.AnimationMixer(root),cl=arm(role==='browse'?clips.Browse:clips.Walk,v),a=m.clipAction(cl);a.play();a.time=Math.random()*cl.duration;
+   n.g.clear();const hs=(VI[v].f?.94:1.01)+Math.random()*.08,ws=hs*(.96+Math.random()*.08);root.scale.set(ws,hs,ws);n.g.scale.setScalar(1);n.g.add(root);n.glb={m,a,cl,v,hi,lo,k:hs,w:1,yaw:0,gt:Math.random()*2,gy:0,gm:0,head:root.getObjectByName('head'),spine:root.getObjectByName('spine')};
+   if(role!=='browse'){const id=m.clipAction(arm(clips.Idle,v));id.play();id.time=Math.random()*clips.Idle.duration;id.setEffectiveWeight(0);n.glb.walk=a;n.glb.idle=id}}
   NPC.forEach(n=>make(n,'walk'));MKS.forEach(n=>{n.s=1;make(n,'browse')})})}).catch(()=>{});}
 LOADB('smalltree').then(buf=>{const bin=new Uint8Array(buf);GLT().parse(bin.buffer,'',gl=>{const sc=gl.scene;sc.updateMatrixWorld(true);const DLT=Lights();
  for(const [rn,isV] of [['treeA',false],['treeB',true]]){const root=sc.getObjectByName(rn);if(!root)continue;const inv=new THREE.Matrix4().copy(root.matrixWorld).invert(),grp={};
